@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;
+:root{color-scheme:light;
   --bg:light-dark(#f5f4ef,#151412);--page:light-dark(#fbfaf7,#1d1c19);
   --ink:light-dark(#1d1b18,#ece8df);--muted:light-dark(#615c55,#a8a196);--faint:light-dark(#958f85,#6f695f);
   --rule:light-dark(#d6d0c3,#37342d);--dot:light-dark(#d9d4c6,#2e2c26);--khaki:light-dark(#8f8960,#b3ad84);
@@ -902,3 +902,23 @@ sup.snr.hot a{background:var(--best);border-color:#000;color:#1d1b18}
 @media(max-width:900px){.cmpscore{grid-template-columns:1fr;gap:12px}.csv{margin-top:6px;gap:22px}.csv em{font-size:28px}}
 
 .col h3.sub{font:400 clamp(24px,2.6vw,28px)/1.15 var(--serif);margin:84px 0 10px;color:var(--ink)}
+
+/* flagged successes that fail the Settled check */
+.hlost{margin:4px 0 22px;padding:14px 16px 16px;border:1px solid var(--rule);border-radius:10px;background:var(--page)}
+.hlk{font:13px var(--mono);color:var(--muted);margin-bottom:12px}.hlk small{font-size:11.5px;color:var(--faint);margin-left:8px}
+.hlr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
+.hli{display:grid;grid-template-columns:1fr auto;align-items:baseline;row-gap:6px}
+.hln{font:12.5px var(--mono);color:var(--muted)}
+.hli b{font:400 26px/1 var(--serif);color:var(--ink);text-align:right}
+.hli i{grid-column:1/-1;height:6px;border-radius:3px;background:linear-gradient(90deg,#9b958a calc(var(--w)*100%),var(--rule) 0)}
+.hli.us .hln{color:var(--ink);font-weight:600}.hli.us b{color:#4d7a1c}
+.hli.us i{background:linear-gradient(90deg,#d9a91c calc(max(var(--w),.04)*100%),#fbefc4 0)}
+@media(max-width:760px){.hlr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}.hli b{font-size:22px}.hlk small{display:block;margin:2px 0 0}}
+
+/* the success-flag moment: frozen for a beat, the flag chip pulses */
+.hmx.flagnow .hst.flag{animation:hFlag 1.1s var(--ease) infinite alternate;font-size:12.5px}
+.hmx.flagnow .ht{box-shadow:0 0 0 3px var(--best)}
+@keyframes hFlag{from{transform:scale(1)}to{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.hmx.flagnow .hst.flag{animation:none}}
+/* phones: the cost chart keeps its one-column layout (the desktop column widths above would overflow) */
+@media(max-width:600px){.cr{grid-template-columns:minmax(0,1fr) 64px}.cr .ct{grid-column:1/-1;grid-row:2}.cr.ax{display:none}}

@@ -66,7 +66,7 @@
 .rp-note.g{fill:#4d7a1c}
 .rp-end{font-size:13px;font-weight:700;opacity:0;transition:opacity .25s}
 .rp-end.ok{fill:#4d7a1c}.rp-end.x{fill:#b4483a}
-.rp-row.done .rp-end{opacity:1}
+.rp-row.res .rp-end{opacity:1}
 .rp-R,.rp-A{font-size:11.5px;opacity:0;transition:opacity .3s}
 .rp-R{fill:var(--ink)}
 .rp-A{font-weight:600}.rp-A.p{fill:#4d7a1c}.rp-A.n{fill:#b4483a}
@@ -131,3 +131,17 @@
 @media(max-width:1100px){.rp-foot{grid-template-columns:1fr}}
 @media(max-width:640px){.rp-add{margin-left:0}.rp-add i{font-size:11px;padding:2px 8px}.rp-sub{font-size:16px;min-height:2.8em}.rp-seg{justify-content:center;padding:0;font-size:11px}.rp-seg i{display:inline}.rp-seg em{display:none}.rp-key{font-size:11px;gap:4px 12px}.rp-obj{font-size:18px;gap:12px}.rp-foot .hwtotal{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.rp-u,.rp-mk,.rp-us,.rp-band{transition:none!important}.pick .rp-sc.me,.step .rp-box.m{animation:none}}
+
+/* check: let go, 10 still steps, then judged; an early "done" is charged on its turn */
+.rp-add i.chk{background:#cfe3b0;border-color:#000;color:#1d1b18;box-shadow:2px 2px 0 #000}
+.rp-lg i.g{background:#cfe3b0;margin-left:12px}
+.rp-hdr .ck{font:600 10.5px var(--mono);fill:#4d7a1c;opacity:0;transition:opacity .4s}
+.chk .rp-hdr .ck{opacity:1}
+.rp-dots rect{fill:#8d877b;opacity:0;transition:opacity .12s}
+.rp-row.ck .rp-dots rect.on{opacity:1}
+.rp-row.ff.ck .rp-dots rect.on{fill:#b4483a}
+.ffs .rp-row:not(.ff){opacity:.28}
+.ffs .rp-row.ff .rp-band{fill:rgba(180,72,58,.16)}
+.ffn .rp-row.ff .rp-note{opacity:1}
+.ffs .rp-row.ff .rp-note{font-weight:700}
+.ffs .rp-row.ff .rp-end{font-size:16px}

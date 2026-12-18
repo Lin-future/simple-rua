@@ -459,14 +459,29 @@ document.getElementById('reflect') && fetch('data/reflect_stack.json').then(r =>
   if ($('#hCards')) $('#hCards').innerHTML = FUN.map(([n, sub, v, c]) => `<div class="hc ${c || ''}"><b>${n}</b><small>${sub}</small><div class="hb">${v.map((x, j) => `<div class="col b${j}"><span>${x.toFixed(1)}</span><i style="--h:${x}%;--d:${j * 380}ms"></i></div>`).join('')}</div></div>`).join('');
   if ($('#hCards')) whenShown($('#hoff'), () => requestAnimationFrame(() => requestAnimationFrame(() => $('#hCards').classList.add('go'))));
 
+  // flagged successes that fail the Settled check, from the main table's LIBERO row (10x vs Settled)
+  if ($('#hLost')) {
+    const lib = MAIN.find(r => r[0] === 'LIBERO')[2];
+    const who = [['ours', 'Simple-RUA'], ['frq4', 'Fast-RUA'], ['fr27', 'Fast-RUA 27B'], ['neso', 'Neso'], ['pear', 'PEAR']];
+    const L = who.map(([k, n]) => [k, n, 100 * (lib[k][1] - lib[k][2]) / lib[k][1]]), top = Math.max(...L.map(x => x[2]));
+    $('#hLost').innerHTML = `<div class="hlk">Flagged successes that fail the check <small>LIBERO, 2,000 episodes, 10× steps</small></div><div class="hlr">${
+      L.map(([k, n, v]) => `<div class="hli${k === 'ours' ? ' us' : ''}"><span class="hln">${n}</span><b>${v.toFixed(0)}%</b><i style="--w:${(v / top).toFixed(3)}"></i></div>`).join('')}</div>`;
+  }
+
   fetch('data/hoff_release.json').then(r => r.json()).then(H => {
     const M = H.marks, mx = $('#hMx');
     const tile = (a, v) => `<div class="ht ${a}"><video muted playsinline preload="none" poster="${reduce ? v.end : v.poster}"${reduce ? '' : ` data-src="${v.video}"`}></video><span class="hag">${esc(v.agent)}</span><span class="hst"></span></div>`;
     const note = c => c.ours.same_scene ? 'Same starting scene for both.' : 'Simple-RUA: same task, another starting scene.';
     mx.innerHTML = H.cases.map(c => `<div class="hcase"><div class="hct"><small>${esc(c.suite)}</small>${esc(c.task)}</div><div class="hpair">${tile('fr', c.fr)}${tile('ours', c.ours)}</div><p class="hsame">${note(c)}</p></div>`).join('');
     const PH = ['last moves', 'success flag', 'let go', '10 still steps', 'result'];
-    const T = [0, M.flag, M.open, M.still, M.after, M.dur];
-    $('#hSeg').innerHTML = PH.map((l, k) => `<span style="flex:${T[k + 1] - T[k]}">${l}</span>`).join('');
+    // wall clock -> clip time: slow down around the flag, freeze on it, hold the result
+    const PCS = [[0, M.flag, 1.9, 0], [M.flag, M.flag, 2.2, 1], [M.flag, M.open, 1.8, 1], [M.open, M.still, 2.2, 2], [M.still, M.after, 1.6, 3], [M.after, M.dur, 3.0, 4], [M.dur, M.dur, 1.8, 4]];
+    const W = PCS.reduce((a, p) => a + p[2], 0);
+    const piece = w => { let a = 0; for (const p of PCS) { if (w < a + p[2]) return [p, w - a]; a += p[2]; } return [PCS.at(-1), PCS.at(-1)[2]]; };
+    const clipAt = w => { const [p, d] = piece(w); return p[0] + (p[1] - p[0]) * d / p[2]; };
+    const rateAt = w => { const [p] = piece(w); return (p[1] - p[0]) / p[2]; };
+    const phW = PH.map((_, k) => PCS.filter(p => p[3] === k).reduce((a, p) => a + p[2], 0));
+    $('#hSeg').innerHTML = PH.map((l, k) => `<span style="flex:${phW[k]}">${l}</span>`).join('');
     const status = (a, v, ph) => a === 'fr'
       ? [['', ''], ['flag', 'simulator: success · episode ends'], ['over', v.held ? 'we open the gripper' : 'hand already open'], ['still', '10 still steps'], ['bad', `✗ ${v.what}`]][ph]
       : [['', ''], ['flag', 'simulator: success'], ['go', 'keeps going: lets go'], ['still', '10 still steps'], ['ok', '✓ let go · goal holds']][ph];
@@ -475,11 +490,12 @@ document.getElementById('reflect') && fetch('data/reflect_stack.json').then(r =>
       return { a, v: c[a], el, vid: el.querySelector('video'), chip: el.querySelector('.hst') };
     }));
     const segs = [...$$('#hSeg span')];
-    let t = reduce ? M.dur : 0, last = 0, playing = !reduce, inView = false, cur = -1;
-    const phase = x => x < M.flag ? 0 : x < M.open ? 1 : x < M.still ? 2 : x < M.after ? 3 : 4;
+    let w = reduce ? W : 0, t = reduce ? M.dur : 0, last = 0, playing = !reduce, inView = false, cur = -1;
+    const phase = x => piece(x)[0][3];
     const paint = () => {
-      const ph = phase(t);
-      $('#hPh').style.left = `${Math.min(100, t / M.dur * 100)}%`;
+      t = clipAt(w); const ph = phase(w);
+      $('#hPh').style.left = `${Math.min(100, w / W * 100)}%`;
+      mx.classList.toggle('flagnow', piece(w)[0] === PCS[1]);
       if (ph === cur) return; cur = ph;
       cells.forEach(({ a, v, el, chip }) => {
         const [k, txt] = status(a, v, ph);
@@ -491,7 +507,8 @@ document.getElementById('reflect') && fetch('data/reflect_stack.json').then(r =>
     };
     const sync = hard => cells.forEach(({ vid: v }) => {
       if (reduce || v.readyState < 1 || v.seeking) return;
-      const run = playing && inView;
+      const rate = rateAt(w), run = playing && inView && rate > 0;
+      if (run && Math.abs(v.playbackRate - rate) > .01) v.playbackRate = rate;
       if (run && v.paused && t < M.dur - .05) v.play().catch(() => {});
       if (!run && !v.paused) v.pause();
       const want = Math.min(t, M.dur - .02);
@@ -501,7 +518,7 @@ document.getElementById('reflect') && fetch('data/reflect_stack.json').then(r =>
     const tick = now => {
       hRaf = 0;
       const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now;
-      if (playing && inView) { t += dt; if (t >= M.dur + .8) t = 0; }
+      if (playing && inView) { w += dt; if (w >= W) w = 0; }
       paint(); sync(false);
       if (playing && inView) hRaf = requestAnimationFrame(tick);
     };
@@ -510,12 +527,12 @@ document.getElementById('reflect') && fetch('data/reflect_stack.json').then(r =>
     const setPlay = p => { playing = p; btn.textContent = p ? 'Pause' : 'Play'; sync(true); if (p) kick(); };
     btn.hidden = reduce;
     btn.addEventListener('click', () => setPlay(!playing));
-    const seek = e => { const r = $('#hTl').getBoundingClientRect(); t = Math.max(0, Math.min(M.dur, (e.clientX - r.left) / r.width * M.dur)); setPlay(false); paint(); };
+    const seek = e => { const r = $('#hTl').getBoundingClientRect(); w = Math.max(0, Math.min(W - .01, (e.clientX - r.left) / r.width * W)); setPlay(false); paint(); };
     $('#hTl').addEventListener('pointerdown', e => { seek(e); $('#hTl').setPointerCapture(e.pointerId); });
     $('#hTl').addEventListener('pointermove', e => { if (e.buttons) seek(e); });
     $('#hTl').addEventListener('keydown', e => {
       const d = e.key === 'ArrowRight' ? .25 : e.key === 'ArrowLeft' ? -.25 : 0; if (!d) return;
-      e.preventDefault(); t = Math.max(0, Math.min(M.dur, t + d)); setPlay(false); paint();
+      e.preventDefault(); w = Math.max(0, Math.min(W - .01, w + d * 1.6)); setPlay(false); paint();
     });
     const fetchVids = () => cells.forEach(({ vid: v }) => { if (v.dataset.src && !v.getAttribute('src')) { v.preload = 'auto'; v.src = v.dataset.src; } });
     if ('IntersectionObserver' in window) {

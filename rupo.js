@@ -9,25 +9,27 @@
   const cl = v => Math.max(0, Math.min(1, v));
   const ease = v => { v = cl(v); return v * v * (3 - 2 * v); };
 
-  // phases: key, label, start, end, the point, what in it makes thinking shorter
+  // phases: key, label, start, end, the point, its chips (yellow: makes thinking shorter; green: makes it check its work)
   const PH = [
     ['sample', 'Sample', 0, 2.6, 'Pick a scene, roll out a group of tries.', []],
     ['act', 'Act', 2.6, 7.4, 'Room to act, a price on thinking.', ['reply cap 12K, then 8K', '48K tokens a try', 'out of tokens = failure']],
-    ['score', 'Score', 7.4, 13.4, 'Among wins, the shorter scores higher.', ['short-win bonus ≤ +0.15', 'rambling turns −0.15', 'repeats −0.10']],
-    ['adv', 'Advantage', 13.4, 19.4, 'The shortest win is taught hardest:', []],
-    ['update', 'Update', 19.4, 23.4, 'Every token counts; a long try is not averaged away.', ['token sum ÷ constant L']],
+    ['check', 'Check', 7.4, 12.6, 'A win counts only if it holds: let go, then 10 still steps.', [['chk', 'no early stop at the success flag'], ['chk', 'said “done” too early −0.30']]],
+    ['score', 'Score', 12.6, 18.6, 'Among wins, the shorter scores higher.', ['short-win bonus ≤ +0.15', 'rambling turns −0.15', 'repeats −0.10']],
+    ['adv', 'Advantage', 18.6, 24.6, 'The shortest win is taught hardest:', []],
+    ['update', 'Update', 24.6, 28.6, 'Every token counts; a long try is not averaged away.', ['token sum ÷ constant L']],
   ];
-  const HOLD = 1.6, T = PH[4][3] + HOLD, RATE = 14;
+  const P = Object.fromEntries(PH.map(p => [p[0], p]));
+  const HOLD = 1.6, T = P.update[3] + HOLD, RATE = 14;
 
   // eight tries: think units per turn; marks = [turn, sign] per-turn credit; blame = grasp blame passed back
   const TRIES = [
     { th: [4, 3, 3, 2, 3], win: 1, marks: [[3, 1], [5, 1]] },
     { th: [5, 4, 5, 3, 4, 3], win: 1, marks: [[3, 1], [6, 1]] },
-    { th: [5, 4, 6, 5, 4, 4], win: 0, marks: [[2, -0.5], [3, -1], [6, -1]], blame: [3, 2], why: 'a slipped grasp at turn 3 (half the blame goes to turn 2), then finish called too early' },
+    { th: [3, 3, 3, 3, 2, 2], win: 0, ff: 1, marks: [[2, -0.5], [3, -1], [6, -1]], blame: [3, 2], note: 'said “done” too early −0.30', why: 'a slipped grasp at turn 3 (half the blame goes to turn 2); at turn 6 it said “done”, but the block was not in place, so that turn is charged −0.30' },
     { th: [3, 3, 2, 3], win: 1, marks: [[2, 1], [4, 1]], why: 'the shortest win of the group' },
     { th: [9, 11, 12, 14, 13], win: 0, oot: 1, marks: [[2, -1], [3, -1]], note: 'out of tokens', why: 'it thought too long and ran out of tokens in turn 4; the try stays in the loss as a failure' },
     { th: [5, 4, 4, 4, 3], win: 1, ko: 1, marks: [[3, 1], [4, -1]], why: 'it knocked another object over at turn 4' },
-    { th: [4, 4, 4, 4, 4, 4], win: 0, marks: [[4, -1], [5, -1], [6, -1]], why: 'turns 4–6 repeat the turn before' },
+    { th: [4, 4, 4, 4, 4, 4], win: 0, end: 1, marks: [[4, -1], [5, -1], [6, -1]], why: 'turns 4–6 repeat the turn before, and it ran out of turns' },
     { th: [4, 4, 3, 4, 4], win: 1, marks: [[3, 1], [5, 1]] },
   ];
   const BUCKETS = [['always wins', 3, 0.85], ['sometimes', 8, 0.5], ['rarely', 12, 0.22], ['not yet', 8, 0]];
@@ -94,12 +96,12 @@
     CMPI = [wins[0].i, wins.at(-1).i];
     // wins show their short-win bonus; the shortest and the longest say so
     wins.forEach((r, j) => { r.note = `+${r.bonus.toFixed(2)}${j === 0 ? ' · shortest' : j === wins.length - 1 ? ' · longest' : ''}`; });
-    const tipOf = r => `Try ${r.i + 1}: ${r.win ? `success in ${r.th.length} turns` : 'failure'}${r.why ? `; ${r.why}` : ''}. R = ${r.R.toFixed(2)}${r.bonus > 0.004 ? ` (short-win bonus +${r.bonus.toFixed(2)})` : ''}, Â = ${sgn(r.A)}${r.alpha < 0.995 ? `, weighed ×${r.alpha.toFixed(2)} by the failure length cap` : ''}.`;
+    const tipOf = r => `Try ${r.i + 1}: ${r.win ? `success in ${r.th.length} turns, still in place after it let go and 10 still steps` : 'failure'}${r.why ? `; ${r.why}` : ''}. R = ${r.R.toFixed(2)}${r.bonus > 0.004 ? ` (short-win bonus +${r.bonus.toFixed(2)})` : ''}, Â = ${sgn(r.A)}${r.alpha < 0.995 ? `, weighed ×${r.alpha.toFixed(2)} by the failure length cap` : ''}.`;
     let s = `<svg viewBox="0 ${narrow ? 6 : 12} ${G.W} ${G.H - (narrow ? 6 : 12)}" class="rp-sv${narrow ? ' nr' : ''}" role="img" aria-label="One RL step: eight tries on one scene are sampled, acted, scored, compared with each other and used for one update">
       <defs><marker id="rpAr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="rp-arh"/></marker></defs>`;
     // column heads
     s += `<g class="rp-hdr"><text x="${narrow ? 6 : 0}" y="${narrow ? 20 : G.hdrY}">scenes, by win rate</text><text x="${G.x0}" y="${G.hdrY}">8 tries on one scene</text>
-      <text x="${G.R}" y="${G.hdrY}" text-anchor="middle" class="c3">R</text><text x="${G.A}" y="${G.hdrY}" text-anchor="middle" class="c4">Â</text>
+      ${narrow ? '' : `<text x="${G.end + 8}" y="${G.hdrY}" text-anchor="middle" class="ck">holds?</text>`}<text x="${G.R}" y="${G.hdrY}" text-anchor="middle" class="c3">R</text><text x="${G.A}" y="${G.hdrY}" text-anchor="middle" class="c4">Â</text>
       ${narrow ? '' : `<text x="${G.loss.x}" y="${G.hdrY}">policy</text>`}</g>`;
     // scene pool
     s += BUCKETS.map(([lab, gN, w], b) => {
@@ -129,14 +131,15 @@
       })() : '';
       const units = r.units.map(u => `<rect class="rp-u ${u.kind}" x="${u.x.toFixed(1)}" y="${uy}" width="${G.u}" height="${G.uh}" rx="1.4"/>`).join('');
       const noteX = r.oot ? G.wall - 4 : r.endX + 8, noteY = r.oot ? y - 3 : cy + 3.5;
-      return `<g class="rp-row${r.win ? ' win' : ' fail'}${r.oot ? ' oot' : ''}${CMPI.includes(r.i) ? ' cmpr' : ''}" data-tip="${esc(tipOf(r))}">
+      const dots = r.oot || r.end ? '' : `<g class="rp-dots">${[...Array(10)].map((_, k) => `<rect x="${(G.end + (narrow ? -6 : -8) + k * (narrow ? 3.3 : 6.2)).toFixed(1)}" y="${cy - (narrow ? 3 : 4)}" width="${narrow ? 2.3 : 4}" height="${narrow ? 6 : 8}" rx="1"/>`).join('')}</g>`;
+      return `<g class="rp-row${r.win ? ' win' : ' fail'}${r.oot ? ' oot' : ''}${r.ff ? ' ff' : ''}${CMPI.includes(r.i) ? ' cmpr' : ''}" data-tip="${esc(tipOf(r))}">
         <rect class="rp-band ${r.A >= 0 ? 'p' : 'n'}" x="${G.x0 - 4}" y="${y}" width="${G.wall - G.x0 + 4}" height="${G.rh}" rx="4" style="--a:${Math.min(0.34, 0.1 + 0.3 * Math.abs(r.A)).toFixed(3)}"/>
         <text class="rp-rn" x="${G.x0 - (narrow ? 8 : 26)}" y="${cy + 3.5}" text-anchor="end">${r.i + 1}</text>
         <g class="rp-us" style="--al:${r.alpha.toFixed(3)}">${units}</g>
         <rect class="rp-nx" x="0" y="${uy - 1}" width="${G.u + 2}" height="${G.uh + 2}" rx="2" style="display:none"/>
         ${marks}${blame}
-        ${r.note && !narrow ? `<text class="rp-note${r.win && !r.ko ? ' g' : ''}" x="${noteX}" y="${noteY}" text-anchor="${r.oot ? 'end' : 'start'}">${esc(r.note)}</text>` : ''}
-        <text class="rp-end ${r.win ? 'ok' : 'x'}" x="${G.end}" y="${cy + 4.5}" text-anchor="middle">${r.win ? '✓' : '✗'}</text>
+        ${r.note && !narrow ? `<text class="rp-note${r.win && !r.ko ? ' g' : ''}${r.ff ? ' ffn' : ''}" x="${noteX}" y="${noteY}" text-anchor="${r.oot ? 'end' : 'start'}">${esc(r.note)}</text>` : ''}
+        ${dots}<text class="rp-end ${r.win ? 'ok' : 'x'}" x="${G.end}" y="${cy + 4.5}" text-anchor="middle">${r.win ? '✓' : '✗'}</text>
         <text class="rp-R" x="${G.R}" y="${cy + 4}" text-anchor="middle">${r.R.toFixed(2)}</text>
         <text class="rp-A ${r.A >= 0 ? 'p' : 'n'}${CMPI.includes(r.i) ? ' cmp' : ''}" x="${G.A}" y="${cy + 4}" text-anchor="middle">${sgn(r.A)}</text>
         <rect class="rp-hit" x="${G.x0 - 16}" y="${y - 4}" width="${G.A + 24 - G.x0}" height="${G.rh + 8}"/></g>`;
@@ -161,7 +164,7 @@
     EL = { svg, tiles: [...svg.querySelectorAll('.rp-sc')], conn: svg.querySelector('.rp-conn'), loop: svg.querySelector('.rp-loop'), rows: [...svg.querySelectorAll('.rp-row')], pts: [...svg.querySelectorAll('.rp-pt')] };
     EL.connLen = EL.conn.getTotalLength(); EL.loopLen = EL.loop.getTotalLength();
     EL.conn.style.strokeDasharray = EL.connLen; EL.loop.style.strokeDasharray = EL.loopLen;
-    U = ROWS.map((r, i) => { const g = EL.rows[i]; return { r, g, us: [...g.querySelectorAll('.rp-u')], nx: g.querySelector('.rp-nx'), mk: [...g.querySelectorAll('.rp-mk')], shown: -1 }; });
+    U = ROWS.map((r, i) => { const g = EL.rows[i]; return { r, g, us: [...g.querySelectorAll('.rp-u')], nx: g.querySelector('.rp-nx'), mk: [...g.querySelectorAll('.rp-mk')], dots: [...g.querySelectorAll('.rp-dots rect')], shown: -1, nd: -1 }; });
     // ratio filter: a few thinking tokens get dropped in the update (fixed, so every replay matches)
     U.forEach((o, i) => o.us.forEach((el, k) => { if ((i * 37 + k * 11) % 47 === 5 && o.r.units[k].kind === 'think') el.classList.add('dr'); }));
     last = -1; draw(t, true);
@@ -173,8 +176,8 @@
     const k = phaseAt(x), svg = EL.svg;
     if (k !== last || force) {
       last = k;
-      sub.innerHTML = `<span class="rp-pn">${k + 1}</span><span>${PH[k][4]}${k === 3 ? CMP : ''}</span>`;
-      add.innerHTML = PH[k][5].map(c => `<i class="cut">${c}</i>`).join('');
+      sub.innerHTML = `<span class="rp-pn">${k + 1}</span><span>${PH[k][4]}${PH[k][0] === 'adv' ? CMP : ''}</span>`;
+      add.innerHTML = PH[k][5].map(c => Array.isArray(c) ? `<i class="${c[0]}">${c[1]}</i>` : `<i class="cut">${c}</i>`).join('');
       segs.forEach((el, j) => { el.classList.toggle('on', j === k); el.classList.toggle('done', j < k); });
     }
     // sample: tiles appear, the picked scene lights, the connector draws
@@ -183,28 +186,36 @@
     EL.conn.style.strokeDashoffset = String(EL.connLen * (1 - ease((x - 1.4) / 0.7)));
     svg.classList.toggle('cn', x >= 1.4);
     // act: stream the units, a dashed box marks the next token
-    const a0 = PH[1][2];
+    const a0 = P.act[2], c0 = P.check[2];
     U.forEach(o => {
       const r = o.r, n = Math.max(0, Math.min(r.len, Math.floor((x - a0 - r.delay) * RATE)));
       if (n !== o.shown) { o.us.forEach((el, j) => el.classList.toggle('on', j < n)); o.shown = n; }
-      const streaming = x >= a0 && n < r.len && x < PH[2][2];
+      const streaming = x >= a0 && n < r.len && x < P.check[2];
       o.nx.style.display = streaming ? '' : 'none';
       if (streaming) o.nx.setAttribute('x', (r.units[n].x - 1).toFixed(1));
       const done = n >= r.len && x >= a0, tEnd = a0 + r.delay + r.len / RATE;
       o.g.classList.toggle('done', done);
       o.g.classList.toggle('hit', !!r.oot && done && x < tEnd + 1.2);
-      o.mk.forEach((m, j) => m.classList.toggle('on', x >= PH[2][2] + 0.3 + 0.12 * j + 0.06 * r.i));
-      o.g.classList.toggle('sR', x >= PH[2][2] + 0.5 + 0.1 * r.i);
-      o.g.classList.toggle('sN', x >= PH[2][2] + 1.2 + 0.06 * r.i);
-      o.g.classList.toggle('sA', x >= PH[3][2] + 0.3 + 0.12 * r.i);
+      // check: a try that said "done" lets go and waits 10 still steps, then it is judged
+      const cs = c0 + 0.3 + 0.12 * r.i, nd = o.dots.length ? Math.max(0, Math.min(10, Math.floor((x - cs) / 0.13) + 1)) : 0;
+      if (nd !== o.nd) { o.dots.forEach((d, j) => d.classList.toggle('on', j < nd)); o.nd = nd; }
+      o.g.classList.toggle('ck', x >= cs && x < cs + (o.dots.length ? 1.45 : 0));
+      o.g.classList.toggle('res', x >= cs + (o.dots.length ? 1.45 : 0));
+      o.mk.forEach((m, j) => m.classList.toggle('on', r.ff && j === r.marks.length - 1 ? x >= c0 + 2.7 : x >= P.score[2] + 0.3 + 0.12 * j + 0.06 * r.i));
+      o.g.classList.toggle('sR', x >= P.score[2] + 0.5 + 0.1 * r.i);
+      o.g.classList.toggle('sN', x >= P.score[2] + 1.2 + 0.06 * r.i);
+      o.g.classList.toggle('sA', x >= P.adv[2] + 0.3 + 0.12 * r.i);
     });
     svg.classList.toggle('hit', U.some(o => o.g.classList.contains('hit')));
-    svg.classList.toggle('cmp', x >= PH[3][2] + 1.4 && x < PH[3][2] + 4.2);
-    svg.classList.toggle('cap', x >= PH[3][2] + 4.2);
-    svg.classList.toggle('w3', x >= PH[3][2] + 4.8);
-    svg.classList.toggle('drop', x >= PH[4][2] + 0.2);
+    svg.classList.toggle('chk', x >= c0);
+    svg.classList.toggle('ffs', x >= c0 + 2.7 && x < c0 + 4.9);
+    svg.classList.toggle('ffn', x >= c0 + 2.7);
+    svg.classList.toggle('cmp', x >= P.adv[2] + 1.4 && x < P.adv[2] + 4.2);
+    svg.classList.toggle('cap', x >= P.adv[2] + 4.2);
+    svg.classList.toggle('w3', x >= P.adv[2] + 4.8);
+    svg.classList.toggle('drop', x >= P.update[2] + 0.2);
     // update: weighted tokens flow into the loss, the loss fills, the policy steps, the loop closes
-    const u0 = PH[4][2] + 0.6;
+    const u0 = P.update[2] + 0.6;
     EL.pts.forEach(el => {
       const r = ROWS[+el.dataset.r], j = +el.dataset.j, p = ease((x - u0 - r.i * 0.05 - j * 0.18) / 0.85);
       if (p <= 0 || p >= 1) { if (el.style.opacity !== '0') el.style.opacity = '0'; return; }
@@ -260,7 +271,7 @@
     tip.style.left = Math.max(8, Math.min(r.width - w - 8, cx - r.left - w / 2)) + 'px';
     tip.style.top = (b.bottom - r.top + 8) + 'px';
   };
-  const HL = { cap: PH[3][3] - 0.2, w: PH[3][3] - 0.2, A: PH[3][3] - 0.2, rho: PH[4][3] - 0.4, L: PH[4][3] - 0.4 };
+  const HL = { cap: P.adv[3] - 0.2, w: P.adv[3] - 0.2, A: P.adv[3] - 0.2, rho: P.update[3] - 0.4, L: P.update[3] - 0.4 };
   let resume = null;
   const enter = (c, e) => {
     const row = c.closest('.rp-row');
@@ -281,6 +292,6 @@
 
   const fit = () => { const n = wrap.clientWidth < 640; if (n !== narrow) { narrow = n; build(); } };
   fit(); new ResizeObserver(fit).observe(wrap);
-  if (reduce) { seek(PH[4][3] - 0.01); btn.hidden = true; return; }
+  if (reduce) { seek(P.update[3] - 0.01); btn.hidden = true; return; }
   new IntersectionObserver(es => es.forEach(e => { inView = e.isIntersecting; if (inView) run(); else stop(); }), { threshold: 0.25 }).observe(wrap);
 })();

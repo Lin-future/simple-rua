@@ -135,14 +135,14 @@
 
 <section class="wide">
   <figure class="fig rupo rv" id="rupoFig">
-    <div class="fighead"><span>Learning: <b>RUPO</b>, Robot-Use Policy Optimization · one RL step on one scene</span><span class="rp-lg"><i></i>shortens thinking</span></div>
+    <div class="fighead"><span>Learning: <b>RUPO</b>, Robot-Use Policy Optimization · one RL step on one scene</span><span class="rp-lg"><i></i>shortens thinking<i class="g"></i>checks its work</span></div>
     <p class="rp-sub"></p>
     <p class="rp-add"></p>
     <div class="rp-svg"></div>
     <div class="rp-key"><span class="look">sees</span><span class="think">thinks</span><span class="act">tool call</span><span class="mp">turn credit</span><span class="mn">turn penalty</span><span class="ap">Â &gt; 0</span><span class="an">Â &lt; 0</span></div>
     <div class="rp-ctl"><button class="hplay" id="rpPlay" type="button">Pause</button><div class="rp-track" tabindex="0" role="slider" aria-label="Scrub through one RL step" aria-valuemin="0"></div></div>
     <div class="rp-obj">
-      <span class="rp-eq">J(θ) = <i tabindex="0" data-hl="L" data-tip="L is a constant 16,384 tokens, so a long try is not averaged away.">1/L</i> Σ<sub>g,i,t</sub> <i tabindex="0" data-hl="cap" data-tip="Failure length cap: a failed try weighs at most 1.25× the winners' length.">α<sub>i</sub></i> · <i tabindex="0" data-hl="w" data-tip="Tool-call tokens ×3, thinking tokens ×1.">w<sub>t</sub></i> · <i tabindex="0" data-hl="rho" data-tip="Train/rollout probability ratio; tokens outside [0.5, 2] are dropped.">ρ̃<sub>i,t</sub></i> · <i tabindex="0" data-hl="A" data-tip="Leave-one-out advantage plus the per-turn credit.">Â<sub>i,t</sub></i></span>
+      <span class="rp-eq">J(θ) = <i tabindex="0" data-hl="L" data-tip="L is a constant 16,384 tokens, so a long try is not averaged away.">1/L</i> Σ<sub>g,i,t</sub> <i tabindex="0" data-hl="cap" data-tip="Failure length cap: a failed try weighs at most 1.25× the winners' length.">α<sub>i</sub></i> · <i tabindex="0" data-hl="w" data-tip="Tool-call tokens ×3, thinking tokens ×1.">w<sub>t</sub></i> · <i tabindex="0" data-hl="rho" data-tip="Train/rollout probability ratio; tokens outside [0.5, 2] are dropped.">ρ̃<sub>i,t</sub></i> · <i tabindex="0" data-hl="A" data-tip="Leave-one-out advantage plus the per-turn credit. A try scores a win only if the goal still holds after the hand lets go and 10 still steps.">Â<sub>i,t</sub></i></span>
       <span class="rp-kl">β<sub>KL</sub> = 0</span>
     </div>
     <div class="rp-foot"><div class="hwzero"><span>0 SFT</span><span>0 demos</span><span>0 robot data</span></div>
@@ -265,6 +265,21 @@
 </section>
 
 <section class="col">
+  <h3 class="sub rv">A success must hold</h3>
+  <p class="rv">The simulator’s success flag can fire while the hand still grips the object. <b>Settled</b> waits 10 still steps after the end; the goal must still hold. RUPO trains on this check, made stricter: the hand must let go first, and saying “done” too early costs that turn. So the model learns to look again before it stops.</p>
+</section>
+
+<section class="wide">
+  <figure class="fig hoff rv" id="hoff">
+    <div class="fighead"><span>The success flag fires too early. Let go, wait 10 still steps, and some successes fall.</span><button class="hplay" id="hPlay" type="button">Pause</button></div>
+    <div class="hlost" id="hLost"></div>
+    <div class="hmx" id="hMx"></div>
+    <div class="htl" id="hTl" role="slider" aria-label="Clip time" tabindex="0"><div class="hseg" id="hSeg"></div><i class="hph" id="hPh"></i></div>
+    <figcaption>The simulator reports success at the first step where the goal looks met, even while the hand still holds the object or the scene is still moving. Fast-RUA's harness ends the episode right there: 1,764 of the 27B model's 1,793 successes end with the gripper still closed. Fast-RUA tiles: one of those episodes per task, replayed from its logged actions (the replay matches the log step by step); we then open the gripper and wait 10 still steps. In the moka-pot run the hand was already open and the top pot was still settling when the flag fired. Simple-RUA tiles: the same task, replayed from its own log; it keeps going after the flag, lets go by itself, then the same 10 still steps. This release check counts a success only if the goal still holds and nothing is moving after the hand lets go. Over all 2,000 LIBERO episodes, 53 of Fast-RUA 27B's successes fail this check, and PEAR loses 21 points (74.8 → 53.8) from the 10 still steps alone.</figcaption>
+  </figure>
+</section>
+
+<section class="col">
   <h3 class="sub rv">Every agent, every benchmark</h3>
 </section>
 
@@ -277,16 +292,6 @@
   <p class="cap rv">Success, %; — not run; small number: points lost to Settled. General, spatial and agent scores with thinking on. * Neso has no step limit of its own; its runs are cut at the limit afterwards.</p>
 </section>
 
-<section class="wide">
-  <details class="audit rv" id="hoffWrap"><summary><b>Why Settled?</b><span>Replay audit: the success flag can fire while the hand still holds the object.</span></summary>
-  <figure class="fig hoff rv" id="hoff">
-    <div class="fighead"><span>The success flag fires too early. Let go and wait, and some successes fall.</span><button class="hplay" id="hPlay" type="button">Pause</button></div>
-    <div class="hmx" id="hMx"></div>
-    <div class="htl" id="hTl" role="slider" aria-label="Clip time" tabindex="0"><div class="hseg" id="hSeg"></div><i class="hph" id="hPh"></i></div>
-    <figcaption>The simulator reports success at the first step where the goal looks met, even while the hand still holds the object or the scene is still moving. Fast-RUA's harness ends the episode right there: 1,764 of the 27B model's 1,793 successes end with the gripper still closed. Fast-RUA tiles: one of those episodes per task, replayed from its logged actions (the replay matches the log step by step); we then open the gripper and wait 10 still steps. In the moka-pot run the hand was already open and the top pot was still settling when the flag fired. Simple-RUA tiles: the same task, replayed from its own log; it keeps going after the flag, lets go by itself, then the same 10 still steps. This release check counts a success only if the goal still holds and nothing is moving after the hand lets go. Over all 2,000 LIBERO episodes, 53 of Fast-RUA 27B's successes fail this check, and PEAR loses 21 points (74.8 → 53.8) from the 10 still steps alone.</figcaption>
-  </figure>
-  </details>
-</section>
 
 <section class="col" id="ablation">
   <h2 class="rv">What matters</h2>
