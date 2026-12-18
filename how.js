@@ -5,13 +5,13 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fig = $('#howFig');
   if (fig) {
-    // [turn, label, think quotes [from, to], call text, receipt cut]
+    // [turn, what it does, what it sees, think quotes [from, to], call text, receipt cut]
     const ROUNDS = [
-      [2, 'look', 'the crop it zoomed into on the turn before', [['I can see two rose-colored handles', '(~150, 232).'], ['the lower handle pixel in agentview', 'Let me run locate at that point.']],
+      [2, 'finds the handle', 'the crop it zoomed into on the turn before', [['I can see two rose-colored handles', '(~150, 232).'], ['the lower handle pixel in agentview', 'Let me run locate at that point.']],
         'locate(cam="agentview", x=359, y=442)', r => r.split(' | ')[0].replace(/\n/g, ' ')],
-      [3, 'move', 'the reply to its last call: the handle located in 3D', [['Risk: colliding with the cabinet front', '4 cm in front.'], ['Execute move_to pre-grasp now.', 'Execute move_to pre-grasp now.']],
+      [3, 'moves in front of it', 'the reply to its last call: the handle located in 3D', [['Risk: colliding with the cabinet front', '4 cm in front.'], ['Execute move_to pre-grasp now.', 'Execute move_to pre-grasp now.']],
         'move_to(xyz_cm=[39.5, 24.1, 4.5], rpy_deg=[0, 0, 0])', r => r],
-      [18, 'grip', 'both camera views: fixed camera, and the wrist camera between the fingers', [["The handle's y is probably", 'between them.'], ['Close the gripper now', 'If not held, adjust.']],
+      [18, 'grips the handle', 'both camera views: fixed camera, and the wrist camera between the fingers', [["The handle's y is probably", 'between them.'], ['Close the gripper now', 'If not held, adjust.']],
         'gripper(action="close")', r => r],
     ];
     const TOOLS = [['look', ['perceive', 'locate', 'zoom']], ['act', ['move_to', 'move_by', 'home', 'wait']], ['grip', ['gripper']], ['end', ['finish']]];
@@ -27,6 +27,7 @@
       stages.forEach((li, i) => { li.classList.toggle('on', i === s); li.classList.toggle('done', i < s); });
       cells.forEach(c => { const v = +c.dataset.s; c.classList.toggle('on', v <= s); c.classList.toggle('hwnow', v === s); });
       loop.classList.toggle('on', s >= 5);
+      const bar = document.querySelector('#hwRound button.on u'); if (bar) bar.style.setProperty('--p', Math.min(1, s / 5).toFixed(2));
     };
     const typeInto = (el, html, text, ms, done) => {
       cancelAnimationFrame(raf);
@@ -46,7 +47,9 @@
       clear();
       k = (i + R.length) % R.length;
       const r = R[k];
-      $('#hwRound').innerHTML = R.map((x, j) => `<button class="${j === k ? 'on' : ''}" data-i="${j}">turn ${x.turn} · ${x.label}</button>`).join('');
+      $('#hwRound').innerHTML = R.map((x, j) => `<button type="button" role="tab" aria-selected="${j === k}" class="${j < k ? 'past' : j === k ? 'on' : ''}" data-i="${j}"><i>turn ${x.turn}</i><b>${esc(x.label)}</b><u style="--p:${j < k ? 1 : 0}"></u></button>`).join('');
+      $('#hwTn').textContent = r.turn; $('#hwGoal').textContent = r.label;
+      const act = fig.querySelector('.hwact'); act.classList.remove('swap'); void act.offsetWidth; act.classList.add('swap');
       fig.querySelectorAll('#hwTools i').forEach(t => t.classList.toggle('lit', t.dataset.t === r.tool));
       img.src = r.img; $('#hwSee').textContent = 'What it sees: ' + r.see;
       const quote = r.quote.map(q => `“${q}”`).join(' … ');

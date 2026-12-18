@@ -12,7 +12,7 @@
   const RUNS = [
     {
       key: 'drawer', json: 'data/episode_drawer.json',
-      keys: [[19, 'Slips off the handle'], [35, 'Closes on air, twice'], [60, 'Clear plastic: no depth'], [69, 'Fooled by the see-through front']],
+      keys: [[19, 'Slips off the handle'], [35, 'Closes on air, twice'], [60, 'Clear plastic: no depth'], [69, 'Calls it closed, looks again: still open', 'chk'], [83, 'Checks both cameras, then says done', 'chk']],
       steps: [['Open the bottom drawer', 1, 55], ['Pick up the green block', 56, 58], ['Put it in the drawer', 59, 66], ['Push the drawer closed', 67, 82], ['Check, then finish', 83, 84]],
       events: [
         { s: 0, kind: 'x', a: 6, b: 7, what: 'The reach toward the handle stops after 0.4 cm: the next step is out of reach.', q: [[7, "maybe I'm misjudging the handle's height", 'height.']], fix: 'Measures the handle again at three points.' },
@@ -24,16 +24,16 @@
         { s: 1, kind: 'ok', a: 56, b: 58, what: 'Grips the green block.', q: [[58, 'Close now:', 'Close.']] },
         { s: 2, kind: 'x', a: 60, b: 63, what: 'Asks where the open drawer is. It is clear plastic: depth returns no point.', q: [[60, 'agentview has no depth here', 'no depth here', 'r'], [63, 'The ray goes into the tray interior', 'tray floor or interior.']], fix: 'Zooms in and aims at the tray floor, which depth can see.' },
         { s: 2, kind: 'ok', a: 64, b: 66, what: 'Checks through the wrist camera that the block is over the drawer, then lets go.', q: [[66, 'I can see the opened drawer', 'interior'], [66, 'Good enough: release here', 'into the tray.']] },
-        { s: 3, kind: 'x', a: 69, b: 71, what: 'Sees the block through the see-through front and calls the drawer closed. One look later: it is open.', q: [[70, 'the green block is visible through the translucent front', 'translucent front'], [70, 'Yes! The drawer is closed', 'inside.'], [71, 'Wait', 'inside it?!'], [71, 'the earlier "closed" reading was wrong', 'wrong']], fix: 'Goes back to push it again.' },
+        { s: 3, kind: 'x', a: 69, b: 71, what: 'Sees the block through the see-through front and calls the drawer closed, then checks once more: it is still open.', q: [[70, 'the green block is visible through the translucent front', 'translucent front'], [70, 'Yes! The drawer is closed', 'inside.'], [70, 'One more check:', 'only partially?'], [71, 'Wait', 'inside it?!']], fix: 'Goes back to push it again.' },
         { s: 3, kind: 'x', a: 74, b: 75, what: 'Closes on air at the handle.', q: [[75, 'Missed by a slight margin', 'margin.']], fix: 'Shifts about 1 cm and tries again.' },
         { s: 3, kind: 'x', a: 77, b: 79, what: 'The hand meets resistance above the open tray.', q: [[78, 'the hand is pressing against something from above', 'from above'], [78, 'Reposition: lower the hand in front of the handle', 'in front of the handle']], fix: 'Backs out, drops in front of the handle, pushes it straight in.' },
         { s: 3, kind: 'ok', a: 80, b: 82, what: 'Pushes in two stages until the front is flush.', q: [[81, 'Progress: The push dragged 5.7 cm', 'inward?'], [82, 'the drawer is closed!', 'closed!']] },
-        { s: 4, kind: 'eye', a: 83, b: 84, what: 'Checks both cameras, then calls finish.', q: [[84, 'Final state confirmed:', 'inside the bottom drawer']] },
+        { s: 4, kind: 'eye', a: 83, b: 84, what: 'Checks both cameras, then calls finish.', q: [[83, 'Agent view: The cabinet front is flush', 'aligned.'], [84, 'Final state confirmed:', 'inside the bottom drawer']] },
       ],
     },
     {
       key: 'trash', json: 'data/episode_trash.json',
-      keys: [[2, 'Blocked by a bin rim'], [11, 'Not sure the cube went in'], [22, 'Checks from above']],
+      keys: [[2, 'Blocked by a bin rim'], [11, 'Not sure the cube went in', 'chk'], [22, 'Checks from above, then says done', 'chk']],
       steps: [['Light-blue block into the blue bin', 1, 15], ['Green block into the green bin', 15, 21], ['Check both bins, then finish', 22, 25]],
       events: [
         { s: 0, kind: 'x', a: 2, b: 5, what: 'Three moves in a row stop at a bin rim.', q: [[3, 'The move was BLOCKED', 'BLOCKED'], [5, 'The hand seems to be colliding with the near rim/wall of the blue bin', 'blue bin.']], fix: 'Comes in low from the front, wrist tilted 15°.' },
@@ -96,11 +96,11 @@
     // timeline: every turn, the event windows, a marker per event
     const pct = v => (v / span() * 100).toFixed(3) + '%';
     track.innerHTML = ep.turns.map(t => `<div class="ts ${t.group}" style="left:${pct(t.t0)};width:calc(${pct(t.t1 - t.t0)} - 1px)"><i style="width:${((t.tr - t.t0) / Math.max(0.01, t.t1 - t.t0) * 100).toFixed(1)}%"></i></div>`).join('');
-    const keys = (run.keys || []).map(([n, label], j) => ({ n, label, j, t0: T(n).t0 }));
+    const keys = (run.keys || []).map(([n, label, cls], j) => ({ n, label, j, chk: cls === 'chk', t0: T(n).t0 }));
     R.K = keys;
-    $('#rbKeys').innerHTML = keys.length ? `<span class="rb-kl">Key moments</span>` + keys.map(c => `<button type="button" class="rb-kb" data-j="${c.j}"><i>${c.j + 1}</i>${esc(c.label)}</button>`).join('') : '';
+    $('#rbKeys').innerHTML = keys.length ? `<span class="rb-kl">Key moments</span>` + keys.map(c => `<button type="button" class="rb-kb${c.chk ? ' chk' : ''}" data-j="${c.j}"><i>${c.j + 1}</i>${esc(c.label)}</button>`).join('') : '';
     const chOf = e => keys.find(c => c.n === e.a);
-    $('.tlbands', tl).innerHTML = EV.map(e => `<div class="rb-band k-${e.kind}" style="left:${pct(e.w0)};width:${pct(e.w1 - e.w0)}"></div><button class="rb-mk k-${e.kind}${chOf(e) ? ' ch' : ''}" data-k="${e.k}"${chOf(e) ? ` data-j="${chOf(e).j}"` : ''} style="left:${pct(T(e.a).t0)}" aria-label="${esc(e.what)}">${chOf(e) ? chOf(e).j + 1 : ICON[e.kind]}</button>`).join('');
+    $('.tlbands', tl).innerHTML = EV.map(e => `<div class="rb-band k-${e.kind}" style="left:${pct(e.w0)};width:${pct(e.w1 - e.w0)}"></div><button class="rb-mk k-${e.kind}${chOf(e) ? ' ch' : ''}${chOf(e) && chOf(e).chk ? ' chk' : ''}" data-k="${e.k}"${chOf(e) ? ` data-j="${chOf(e).j}"` : ''} style="left:${pct(T(e.a).t0)}" aria-label="${esc(e.what)}">${chOf(e) ? chOf(e).j + 1 : ICON[e.kind]}</button>`).join('');
     const step = span() > 420 ? 120 : 60;
     $('.tlaxis', tl).innerHTML = Array.from({ length: Math.floor(span() / step) + 1 }, (_, k) => k * step).map(v => `<span style="left:${pct(v)}">${mmss(v)}</span>`).join('');
     const go = () => { V.currentTime = Math.max(0, ep.turns[0].t0 + ep.video_offset_s); update(true); };

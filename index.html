@@ -29,9 +29,9 @@
 <section class="wide hero">
   <h1 class="ld">Simple-RUA</h1>
   <p class="ptitle ld">Efficiently Adapting Generalist Models for Robot-Use via RL</p>
-  <p class="dek ld">82 GPU-hours of RL in simulation.<br>Zero-shot on a real humanoid.</p>
+  <p class="dek ld">82 H100-hours of RL in simulation.<br>Zero-shot on a real humanoid.</p>
   <div class="btns ld">
-    <a class="btn solid" href="#">Weights</a><a class="btn" href="#">Code</a><a class="btn" href="#">Report</a><a class="btn" href="#cite">BibTeX</a>
+    <a class="btn solid" href="https://huggingface.co/OneTN/Simple-RUA" target="_blank" rel="noopener">Weights</a><span class="btn soon" aria-disabled="true" title="Coming soon">Code<small>soon</small></span><span class="btn soon" aria-disabled="true" title="Coming soon">Report<small>soon</small></span><a class="btn" href="#cite">BibTeX</a>
   </div>
   <figure class="vwall rv" id="vwall">
     <div class="vhead"><span class="vkey"><i class="r">real robot</i><i class="w">real-to-sim</i><i class="z">unseen</i><i class="t">training simulator</i></span></div>
@@ -96,7 +96,7 @@
 </section>
 
 <section class="col" id="cost">
-  <h2 class="rv">82 GPU-hours. Zero robot data.</h2>
+  <h2 class="rv">82 H100-hours. Zero robot data.</h2>
   <p class="rv">Training compute across robot agents, to scale.<sup class="snr" data-sn="1"><a href="#fn1">1</a></sup><span class="sn" id="fn1"><b>1</b>H100-equivalent GPU-hours as each paper reports them. Fast-RUA's SFT stage reports no compute; PEAR's is its public release.</span></p>
   <div class="waffle rv" id="waffle"></div>
 </section>
@@ -110,7 +110,7 @@
   <figure class="fig how rv" id="howFig">
     <ol class="hwstages" id="hwStages"><li>Sees</li><li>Thinks</li><li>Calls one tool</li><li>Reads the reply</li><li>Carried out by</li></ol>
     <div class="hwcard hwact">
-      <div class="hwtitle"><b>Acting</b><span>one round per turn</span><span class="hwround" id="hwRound"></span></div>
+      <div class="hwtitle"><div class="hwhead"><b class="hwtn">Turn <span id="hwTn">2</span></b><span class="hwgoal" id="hwGoal"></span></div><span class="hwof">3 real turns of 84 from the uncut drawer run</span><div class="hwround" id="hwRound" role="tablist" aria-label="Turn"></div></div>
       <div class="hwrow">
         <div class="hwc" data-s="0"><div class="hwimg"><img id="hwImg" alt="The two camera views the model sees: the fixed camera on the left, the wrist camera on the right"></div><small id="hwSee">Two camera views and the instruction</small></div>
         <i class="hwarr" data-s="1"></i>
@@ -125,7 +125,7 @@
       <div class="hwloop" id="hwLoop"><span>next turn</span></div>
     </div>
     <div class="hwctl"><button class="btn" id="hwPlay">Pause</button></div>
-    <figcaption>Three real turns from the uncut drawer run: find the handle, move in front of it, grip. Calls and replies verbatim.</figcaption>
+    <figcaption>Thinking, calls and replies verbatim. Click a turn to jump to it.</figcaption>
   </figure>
 </section>
 
@@ -207,7 +207,7 @@
 
 <section class="col" id="case">
   <h2 class="rv">It catches its own mistakes</h2>
-  <p class="rv">The longest real run, uncut: 84 turns on a robot and a cabinet it has never seen. Each setback, it explains in its own words, then fixes.</p>
+  <p class="rv">The longest real run, uncut: 84 turns on a robot and a cabinet it has never seen. It explains each setback in its own words and fixes it, and it checks before it says done.</p>
 </section>
 
 <section class="wide player rb rv" id="player">
@@ -275,7 +275,7 @@
     <div class="hlost" id="hLost"></div>
     <div class="hmx" id="hMx"></div>
     <div class="htl" id="hTl" role="slider" aria-label="Clip time" tabindex="0"><div class="hseg" id="hSeg"></div><i class="hph" id="hPh"></i></div>
-    <figcaption>The simulator reports success at the first step where the goal looks met, even while the hand still holds the object or the scene is still moving. Fast-RUA's harness ends the episode right there: 1,764 of the 27B model's 1,793 successes end with the gripper still closed. Fast-RUA tiles: one of those episodes per task, replayed from its logged actions (the replay matches the log step by step); we then open the gripper and wait 10 still steps. In the moka-pot run the hand was already open and the top pot was still settling when the flag fired. Simple-RUA tiles: the same task, replayed from its own log; it keeps going after the flag, lets go by itself, then the same 10 still steps. This release check counts a success only if the goal still holds and nothing is moving after the hand lets go. Over all 2,000 LIBERO episodes, 53 of Fast-RUA 27B's successes fail this check, and PEAR loses 21 points (74.8 → 53.8) from the 10 still steps alone.</figcaption>
+    <figcaption>Fast-RUA’s harness ends the episode at the flag: 1,764 of the 27B model’s 1,793 LIBERO successes end with the gripper still closed. Fast-RUA tiles replay one such episode per task from its logged actions, then open the gripper and wait 10 still steps; Simple-RUA tiles replay its own log, where it lets go by itself before the same 10 steps.</figcaption>
   </figure>
 </section>
 

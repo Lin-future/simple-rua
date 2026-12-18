@@ -126,3 +126,13 @@
 @media(max-width:900px){.rb-think{right:12px;bottom:56px;padding:9px 12px 10px}.rb-think q{font-size:15px}}
 /* the legend drops to its own line when the controls fill the row (phones) */
 .rb .ctrl .legend{flex:1 1 240px}
+
+/* key moments where it checks its own work: green, as in the RUPO figure */
+.rb-kb.chk{background:#f1f7e6;border-color:#a9c96a}
+.rb-kb.chk i{background:#4d7a1c;color:#fff}
+.rb-kb.chk.on{background:#cfe3b0;border-color:#000}
+.rb-kb.chk.on i{background:#1d1b18;color:#cfe3b0}
+.rb-mk.ch.chk{box-shadow:0 0 0 2px var(--page),0 0 0 3.4px #4d7a1c}
+/* the turn label never shrinks under the call text */
+.rb-sub b{flex:none}
+.rb-sub code{min-width:0}

@@ -29,7 +29,7 @@ const DUMB = [
   ['RoboDojo', 'two-arm robot, 42 tasks', 4.76, 11.9],
   ['New robots'],
   ['G1-D digital twin', 'humanoid, tall bin, 40 trials', 0, 50],
-  ['Real G1-D', 'Unitree humanoid', null, null, 'media/drawer_poster.jpg', '84 turns, uncut, see the run below'],
+  ['Real G1-D', 'Unitree humanoid', null, null, 'media/drawer_poster.jpg', '84 turns, uncut, see the run above'],
   ['General & Agent'],
   ['General', 'GSM8K and IFEval, average', 89.4, 90.65],
   ['Spatial understanding', '7 benchmarks, average', 78.45, 78.15],
@@ -290,7 +290,7 @@ const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opt
   ['General', 'score, thinking on'],
   ['GSM8K', 'grade-school math', { ours: [97.57, NA, NA], base: [97.65, NA, NA], frq4: [97.04, NA, NA], b27: [97.42, NA, NA], fr27: [97.5, NA, NA], pear: [98.03, NA, NA], neso: [97.57, NA, NA] }, { one: true }],
   ['IFEval', 'instruction following', { ours: [83.73, NA, NA], base: [81.15, NA, NA], frq4: [75.79, NA, NA], b27: [90.94, NA, NA], fr27: [88.54, NA, NA], pear: [92.98, NA, NA], neso: [91.68, NA, NA] }, { one: true }],
-  ['Average', 'of the 2 above', { ours: [90.65, NA, NA], base: [89.4, NA, NA], frq4: [86.42, NA, NA], b27: [94.18, NA, NA], fr27: [93.02, NA, NA], pear: [95.5, NA, NA], neso: [94.62, NA, NA] }, { one: true, avg: true }],
+  ['Average', '2 benchmarks', { ours: [90.65, NA, NA], base: [89.4, NA, NA], frq4: [86.42, NA, NA], b27: [94.18, NA, NA], fr27: [93.02, NA, NA], pear: [95.5, NA, NA], neso: [94.62, NA, NA] }, { one: true, avg: true }],
   ['Spatial understanding', 'score, thinking on'],
   ['BLINK', 'visual perception', { ours: [80.64, NA, NA], base: [80.69, NA, NA], frq4: [70.49, NA, NA], b27: [75.33, NA, NA], fr27: [72.54, NA, NA], pear: [75.28, NA, NA], neso: [74.75, NA, NA] }, { one: true }],
   ['CV-Bench 2D', '2D spatial relations', { ours: [86.23, NA, NA], base: [85.95, NA, NA], frq4: [85.12, NA, NA], b27: [84.98, NA, NA], fr27: [85.95, NA, NA], pear: [85.05, NA, NA], neso: [85.4, NA, NA] }, { one: true }],
@@ -299,14 +299,14 @@ const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opt
   ['EmbSpatial', 'embodied spatial', { ours: [83.52, NA, NA], base: [83.21, NA, NA], frq4: [82.72, NA, NA], b27: [83.82, NA, NA], fr27: [82.97, NA, NA], pear: [84.7, NA, NA], neso: [83.74, NA, NA] }, { one: true }],
   ['MMSI', 'multi-image spatial', { ours: [51.4, NA, NA], base: [51.6, NA, NA], frq4: [40.2, NA, NA], b27: [46.7, NA, NA], fr27: [43.2, NA, NA], pear: [47.6, NA, NA], neso: [48.4, NA, NA] }, { one: true }],
   ['MindCube', 'mental rotation and views', { ours: [81.9, NA, NA], base: [82.67, NA, NA], frq4: [60.67, NA, NA], b27: [75.81, NA, NA], fr27: [63.33, NA, NA], pear: [74.38, NA, NA], neso: [76.38, NA, NA] }, { one: true }],
-  ['Average', 'of the 7 above', { ours: [78.15, NA, NA], base: [78.45, NA, NA], frq4: [70.31, NA, NA], b27: [75.42, NA, NA], fr27: [72.25, NA, NA], pear: [75.44, NA, NA], neso: [75.37, NA, NA] }, { one: true, avg: true }],
+  ['Average', '7 benchmarks', { ours: [78.15, NA, NA], base: [78.45, NA, NA], frq4: [70.31, NA, NA], b27: [75.42, NA, NA], fr27: [72.25, NA, NA], pear: [75.44, NA, NA], neso: [75.37, NA, NA] }, { one: true, avg: true }],
   ['Agent', 'score, thinking on'],
   ['ALFWorld Unseen', 'household text agent', { ours: [91.79, NA, NA], base: [92.54, NA, NA], frq4: [85.82, NA, NA], b27: [91.79, NA, NA], fr27: [72.39, NA, NA], pear: [91.04, NA, NA], neso: [92.54, NA, NA] }, { one: true }],
   ['BFCL-v4 Single-Turn', 'function calling', { ours: [78.4, NA, NA], base: [78.95, NA, NA], frq4: [80.52, NA, NA], b27: [82.1, NA, NA], fr27: [82.61, NA, NA], pear: [82.47, NA, NA], neso: [82.7, NA, NA] }, { one: true }],
   ['BFCL-v4 Multi-Turn', 'multi-turn function calling', { ours: [56.12, NA, NA], base: [53.25, NA, NA], frq4: [54.5, NA, NA], b27: [62.12, NA, NA], fr27: [64.5, NA, NA], pear: [62.5, NA, NA], neso: [60.75, NA, NA] }, { one: true }],
   ['WebShop-200', 'web shopping agent', { ours: [53.5, NA, NA], base: [47.5, NA, NA], frq4: [48.0, NA, NA], b27: [37.5, NA, NA], fr27: [39.0, NA, NA], pear: [33.0, NA, NA], neso: [33.0, NA, NA] }, { one: true }],
   ['τ²-bench', 'tool-using agent, 278 tasks', { ours: [85.97, NA, NA], base: [85.61, NA, NA], frq4: [75.54, NA, NA], b27: [85.25, NA, NA], fr27: [74.46, NA, NA], pear: [84.53, NA, NA], neso: [83.81, NA, NA] }, { one: true }],
-  ['Average', 'of the 5 above', { ours: [73.16, NA, NA], base: [71.57, NA, NA], frq4: [68.88, NA, NA], b27: [71.75, NA, NA], fr27: [66.59, NA, NA], pear: [70.71, NA, NA], neso: [70.56, NA, NA] }, { one: true, avg: true }],
+  ['Average', '5 benchmarks', { ours: [73.16, NA, NA], base: [71.57, NA, NA], frq4: [68.88, NA, NA], b27: [71.75, NA, NA], fr27: [66.59, NA, NA], pear: [70.71, NA, NA], neso: [70.56, NA, NA] }, { one: true, avg: true }],
 ];
 {
   const t = $('#mainTbl');
@@ -315,12 +315,18 @@ const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opt
   hd += `<tr class="mod">${MODELS.map(([k, n, s]) => `<th colspan="3" class="g0${k === 'ours' ? ' us' : ''}">${n}<small>${s}</small></th>`).join('')}</tr>`;
   hd += `<tr class="trn">${MODELS.map(([k, , , t]) => `<th colspan="3" class="g0${k === 'ours' ? ' us' : ''}"><span>trained on</span>${t}</th>`).join('')}</tr>`;
   hd += '<tr class="cols">' + MODELS.map(([k]) => ['1×', '10×', 'Settled'].map((h, j) => `<th class="${j ? '' : 'g0'}${k === 'ours' ? ' us' : ''}">${h}</th>`).join('')).join('') + '</tr></thead>';
-  let bd = '<tbody>';
+  // general, spatial and agent rows fold into their averages until asked for
+  const DET = new Set(['General', 'Spatial understanding', 'Agent']);
+  let bd = '<tbody>', sec = '';
   for (const r of MAIN) {
-    if (r.length <= 2 && typeof r[1] !== 'object') { bd += `<tr class="sect"><td colspan="${1 + MODELS.length * 3}"><span class="sl">${esc(r[0])}${r[1] ? `<small>${esc(r[1])}</small>` : ''}</span></td></tr>`; continue; }
+    if (r.length <= 2 && typeof r[1] !== 'object') {
+      sec = r[0];
+      bd += `<tr class="sect"><td colspan="${1 + MODELS.length * 3}"><span class="sl">${esc(r[0])}${r[1] ? `<small>${esc(r[1])}</small>` : ''}${sec === 'General' ? '<button type="button" class="tbl-more" aria-expanded="false">Show all 14 benchmarks</button>' : ''}</span></td></tr>`;
+      continue;
+    }
     const [name, sub, v, opts = {}] = r;
     const seen = new Set(opts.seen || []);
-    bd += `<tr class="${opts.one ? 'one' : ''}${opts.avg ? ' avg' : ''}"><td>${esc(name)}<small>${esc(sub)}</small></td>`;
+    bd += `<tr class="${opts.one ? 'one' : ''}${opts.avg ? ' avg' : ''}${DET.has(sec) && !opts.avg ? ' det' : ''}"><td>${esc(name)}<small>${esc(sub)}</small></td>`;
     if (opts.one) {
       for (const [k] of MODELS) {
         const x = v[k]?.[0], y = v[k]?.[2], note = opts.note?.[k], cls = ['g0', 'm1', k === 'ours' ? 'us' : '', seen.has(k) ? 'seen' : ''];
@@ -337,6 +343,13 @@ const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opt
     bd += '</tr>';
   }
   t.innerHTML = hd + bd + '</tbody>';
+  t.classList.add('fold');
+  const more = t.querySelector('.tbl-more');
+  if (more) more.addEventListener('click', () => {
+    const open = t.classList.toggle('fold') === false;
+    more.textContent = open ? 'Show averages only' : 'Show all 14 benchmarks';
+    more.setAttribute('aria-expanded', String(open));
+  });
 }
 
 /* ---------- opening: miss, rethink, fix, done ---------- */

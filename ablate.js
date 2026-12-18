@@ -13,14 +13,14 @@
   // LIBERO-400 at 10× steps: native success, completion tokens per episode. General: 8 math and spatial benchmarks, thinking on.
   const ROWS = [
     { name: 'Before RL', sub: 'Qwen4-35B-A3B', cls: 'base', sw: null, sr: 47.0, tok: 48397, gr: 1, acc: 80.85 },
-    { name: 'Success reward only', sub: '0/1 reward · step 60', sw: { x10: 1, shp: 0, len: 0, cap: 0, st2: 0 }, sr: 66.5, tok: 33516, gr: 0.83, acc: 81.07 },
+    { name: 'Success that holds, only', sub: '0/1 reward · step 60', sw: { x10: 1, shp: 0, len: 0, cap: 0, st2: 0 }, sr: 66.5, tok: 33516, gr: 0.83, acc: 81.07 },
     { name: 'No length terms', sub: 'step 60', sw: { x10: 1, shp: 1, len: 0, cap: 1, st2: 0 }, sr: 65.5, tok: 37734, gr: 0.843, acc: 80.83 },
     { name: 'Stage 1, re-run', sub: 'step 70', sw: { x10: 1, shp: 1, len: 1, cap: 1, st2: 0 }, sr: 63.5, tok: 35045, gr: 0.831, acc: 80.71 },
     { name: 'Official step limit', sub: '1× steps · step 90', sw: { x10: 0, shp: 1, len: 1, cap: 1, st2: 0 }, sr: 65.25, tok: 32855, gr: 0.901, acc: 80.55 },
     { name: 'RUPO', sub: 'Simple-RUA, released · step 120', cls: 'us', sw: { x10: 1, shp: 1, len: 1, cap: 1, st2: 1 }, sr: 72.0, tok: 22664, gr: 0.73, acc: 80.58 },
   ];
   const FINDS = [
-    ['Success does most of the work.', 'With the 0/1 success reward alone, 60 steps lift LIBERO from 47.0% to 66.5% and cut general thinking 17% at the same score.'],
+    ['A success that holds goes far.', 'A 0/1 reward that counts a win only if it still holds after letting go lifts LIBERO from 47.0% to 66.5% in 60 steps, and cuts general thinking 17% at the same score.'],
     ['Room to act teaches brevity.', 'Every run trained with 10× steps thinks 16–17% less on general questions. Trained at the official limit, 10%, after more steps.'],
     ['The full recipe goes furthest.', 'The released run reaches 72.0% at 22.7K tokens and thinks 27% less. A re-run of stage 1 reached 70.0% by step 90.']];
   const MAXT = 50000;

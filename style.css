@@ -922,3 +922,14 @@ sup.snr.hot a{background:var(--best);border-color:#000;color:#1d1b18}
 @media(prefers-reduced-motion:reduce){.hmx.flagnow .hst.flag{animation:none}}
 /* phones: the cost chart keeps its one-column layout (the desktop column widths above would overflow) */
 @media(max-width:600px){.cr{grid-template-columns:minmax(0,1fr) 64px}.cr .ct{grid-column:1/-1;grid-row:2}.cr.ax{display:none}}
+
+/* links not out yet */
+.btn.soon{cursor:default;color:var(--faint);border-color:var(--rule);display:inline-flex;align-items:baseline;gap:6px}
+.btn.soon small{font:10px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.btn.soon:hover{background:transparent;color:var(--faint)}
+
+/* main table: general, spatial and agent rows fold into their averages */
+.main.fold tr.det{display:none}
+.tbl-more{margin-left:14px;font:500 11.5px var(--mono);color:var(--ink);background:var(--page);border:1px solid var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer;text-transform:none;letter-spacing:0;vertical-align:1px}
+.tbl-more:hover{background:var(--best)}
+.tbl-more::after{content:" ▾"}.main:not(.fold) .tbl-more::after{content:" ▴"}
