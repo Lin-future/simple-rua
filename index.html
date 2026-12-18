@@ -4,7 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simple-RUA: Efficiently Adapting Generalist Models for Robot-Use via RL</title>
-<meta name="claude:search" content="Project page template for Simple-RUA, a robot-use agent trained with reinforcement learning only. It shows a real-robot film with the model's token stream running beneath it, the nine-tool interface, two linked training charts, a turn-by-turn episode player whose reasoning streams in sync with the video, and dumbbell and unit charts for transfer and compute. Styled like a long-form research blog on warm paper with a serif title and monospace labels.">
+<meta name="author" content="Yuhuai Li, Mingxiao Li, Haoyuan Li, Wei Huang, Jiehong Lin, Yuxi Wei, Xiaojuan Qi">
+<meta name="description" content="A robot-use agent trained with RL only, in 82 H100-hours of simulation. Zero-shot on a real humanoid, with half the thinking of its base model.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lin-future.github.io/simple-rua/">
+<meta property="og:title" content="Simple-RUA: Efficiently Adapting Generalist Models for Robot-Use via RL">
+<meta property="og:description" content="A robot-use agent trained with RL only, in 82 H100-hours of simulation. Zero-shot on a real humanoid, with half the thinking of its base model.">
+<meta property="og:image" content="https://lin-future.github.io/simple-rua/media/og_card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Simple-RUA on a real G1-D humanoid: drawer, stacking, two bins, writing">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Simple-RUA: Efficiently Adapting Generalist Models for Robot-Use via RL">
+<meta name="twitter:description" content="A robot-use agent trained with RL only, in 82 H100-hours of simulation. Zero-shot on a real humanoid, with half the thinking of its base model.">
+<meta name="twitter:image" content="https://lin-future.github.io/simple-rua/media/og_card.jpg">
 <script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,9 +42,11 @@
 <section class="wide hero">
   <h1 class="ld">Simple-RUA</h1>
   <p class="ptitle ld">Efficiently Adapting Generalist Models for Robot-Use via RL</p>
+  <p class="authors ld"><span>Yuhuai Li<sup>1</sup></span><span>Mingxiao Li<sup>2</sup></span><span>Haoyuan Li<sup>3</sup></span><span>Wei Huang<sup>1</sup></span><span>Jiehong Lin<sup>1</sup></span><span>Yuxi Wei<sup>1</sup></span><span>Xiaojuan Qi<sup>1<span class="cor" title="Corresponding author">✉</span></sup></span></p>
+  <p class="affil ld"><span><sup>1</sup>The University of Hong Kong</span><span><sup>2</sup>Horizon Robotics</span><span><sup>3</sup>Zhejiang University</span><span><sup>✉</sup>Corresponding author</span></p>
   <p class="dek ld">82 H100-hours of RL in simulation.<br>Zero-shot on a real humanoid.</p>
   <div class="btns ld">
-    <a class="btn solid" href="https://huggingface.co/OneTN/Simple-RUA" target="_blank" rel="noopener">Weights</a><span class="btn soon" aria-disabled="true" title="Coming soon">Code<small>soon</small></span><span class="btn soon" aria-disabled="true" title="Coming soon">Report<small>soon</small></span><a class="btn" href="#cite">BibTeX</a>
+    <a class="btn solid" href="https://huggingface.co/OneTN/Simple-RUA" target="_blank" rel="noopener">Weights</a><a class="btn" href="https://github.com/Lin-future/simple-rua" target="_blank" rel="noopener">Code</a><span class="btn soon" aria-disabled="true" title="Coming soon">Report<small>soon</small></span><a class="btn" href="#cite">BibTeX</a>
   </div>
   <figure class="vwall rv" id="vwall">
     <div class="vhead"><span class="vkey"><i class="r">real robot</i><i class="w">real-to-sim</i><i class="z">unseen</i><i class="t">training simulator</i></span></div>
@@ -43,7 +58,7 @@
 <section class="col headmeta">
   <aside class="sn wideonly ld" id="sn1h"><b>1</b>550 H20 GPU-hours (32 H20 × 17.2 h, rollouts and updates) ÷ 6.69, the H100/H20 ratio Neso uses.</aside>
   <div class="spec ld">
-    <div><b>82</b><span>H100-eq hours<a class="fn" href="#fn1" id="r1">1</a></span><small>entire RL run</small></div>
+    <div><b>82</b><span>H100-eq hours<a class="fn" href="#sn1h" id="r1">1</a></span><small>entire RL run</small></div>
     <div><b>0</b><span>SFT or demos</span><small>RL only, from base</small></div>
     <div><b>1</b><span>interface</span><small>same on every robot</small></div>
     <div><b>4</b><span>real-robot tasks</span><small>zero-shot on G1-D</small></div>
@@ -70,34 +85,25 @@
 </section>
 
 <section class="col" id="thinkless">
-  <h2 class="rv">Thinks less, without forgetting</h2>
-  <p class="rv">Robot training usually costs a general model something. PEAR thinks 39% longer than the model it started from; Fast-RUA loses 2.8 points. Simple-RUA thinks 27% less, at the same score.</p>
+  <h2 class="rv">Half the thinking on robot tasks</h2>
+  <p class="rv">RL halves the base model’s thinking on three LIBERO suites while success climbs 22 to 30 points. It uses 41 to 53% fewer tokens than PEAR, yet succeeds 14 to 17 points more often. Here a success counts only if the goal still holds 10 still steps later. General questions get shorter too: 27% fewer tokens at the same score, while PEAR thinks 39% longer than the model it started from and Fast-RUA loses 2.8 points.</p>
 </section>
 
 <section class="wide">
   <figure class="fig tk rv" id="tkFig">
-    <div class="fighead"><span>Each robot agent against its own base model · 8 math and spatial benchmarks, thinking on</span><button class="hplay" id="tkReplay" type="button">Replay</button></div>
-    <div class="tk-vs" id="tkVs"></div>
+    <div class="fighead"><span>Robot tasks · 10× the official step limit · each agent in its own interface · success that holds (Settled)</span><button class="hplay" id="tkReplay" type="button">Replay</button></div>
+    <div class="rt" id="rtFig"><div class="rt-g" id="rtG"></div></div>
+    <div class="tk-gen"><div class="fighead"><span>General questions · each robot agent against its own base model · 8 math and spatial benchmarks, thinking on</span></div>
+    <div class="tk-vs" id="tkVs"></div></div>
     <div class="tk-all"><div class="fighead"><span>Simple-RUA against its base on all 14 benchmarks: fewer tokens on every one, scores held</span><span class="tk-sub"><i class="g"></i>before RL <i class="s"></i>after RL</span></div><div class="tk-cols" id="tkCols"></div></div>
-    <figcaption>Same prompts and scoring for every model, thinking on. Fast-RUA runs robots with thinking off; asked to think, it thinks as long as its base. Hover for token counts.</figcaption>
+    <figcaption>Robot tasks: completion tokens per episode, thinking included; hollow bar: Simple-RUA’s base before RL; large number: Settled success, where the goal must still hold after 10 still steps; small print: the simulator’s success flag, and the agent trained on that suite. General questions: same prompts and scoring for every model, thinking on. Fast-RUA runs robots with thinking off; asked to think, it thinks as long as its base. Hover for counts.</figcaption>
     <div class="tk-tip" id="tkTip"></div>
-  </figure>
-</section>
-
-<section class="col">
-  <p class="rv">On robot tasks it thinks half as long as its base, and half as long as PEAR on LIBERO-PRO at the same success. Fast-RUA runs robots with thinking off.</p>
-</section>
-<section class="wide">
-  <figure class="fig rt rv" id="rtFig">
-    <div class="fighead"><span>Robot tasks · LIBERO at 10× the official step limit · each agent in its own interface</span></div>
-    <div class="rt-g" id="rtG"></div>
-    <figcaption>Completion tokens per episode, thinking included. Hollow bar: Simple-RUA's base model before RL. Small print under success: the agent trained on this benchmark.</figcaption>
   </figure>
 </section>
 
 <section class="col" id="cost">
   <h2 class="rv">82 H100-hours. Zero robot data.</h2>
-  <p class="rv">Training compute across robot agents, to scale.<sup class="snr" data-sn="1"><a href="#fn1">1</a></sup><span class="sn" id="fn1"><b>1</b>H100-equivalent GPU-hours as each paper reports them. Fast-RUA's SFT stage reports no compute; PEAR's is its public release.</span></p>
+  <p class="rv">Training compute across robot agents, to scale.<sup class="snr" data-sn="2"><a href="#fn1">2</a></sup><span class="sn" id="fn1"><b>2</b>H100-equivalent GPU-hours as each paper reports them. Fast-RUA's SFT stage reports no compute; PEAR's is its public release, about 50,000 as run (an estimated 30,000 with MTP).</span></p>
   <div class="waffle rv" id="waffle"></div>
 </section>
 
@@ -154,7 +160,7 @@
 </section>
 
 <section class="col">
-  <p class="rv">What 120 RL steps do: success 49.8% → 72.0%, tokens per episode halved, timeouts gone.<sup class="snr" data-sn="2"><a href="#sn5">2</a></sup><span class="sn" id="sn5"><b>2</b>On LIBERO-2000; Qwen4-35B-A3B ends 52% itself. A bigger budget does not close the gap: with doubled context it reaches 55.5% at 68K tokens per episode, against 72.0% at 22.7K for Simple-RUA.</span></p>
+  <p class="rv">What 120 RL steps do: success 49.8% → 72.0%, tokens per episode halved, timeouts gone.<sup class="snr" data-sn="3"><a href="#sn5">3</a></sup><span class="sn" id="sn5"><b>3</b>On LIBERO-400 at 10× steps, where 44.5% of Qwen4-35B-A3B’s episodes hit the token limit. A bigger budget does not close the gap: with doubled context it reaches 55.5% at 68K tokens per episode, against 72.0% at 22.7K for Simple-RUA.</span></p>
 </section>
 
 <section class="wide">
@@ -173,7 +179,7 @@
 
 <section class="col">
   <h3 class="sub rv">One interface for every robot</h3>
-  <p class="rv">No joint angles, no robot-specific code, no skills. In centimeters, degrees and camera pixels, a Franka arm, a two-arm robot and a real G1-D all look the same.<sup class="snr" data-sn="3"><a href="#sn4">3</a></sup><span class="sn" id="sn4"><b>3</b>The whole tool set: <i>Look</i> perceive, locate, zoom · <i>Move</i> move_to, move_by, home, wait · <i>Grip</i> gripper · <i>Stop</i> finish. On two-arm robots the same calls take arm = left, right or both.</span></p>
+  <p class="rv">No joint angles, no robot-specific code, no skills. In centimeters, degrees and camera pixels, a Franka arm, a two-arm robot and a real G1-D all look the same.<sup class="snr" data-sn="4"><a href="#sn4">4</a></sup><span class="sn" id="sn4"><b>4</b>The whole tool set: <i>Look</i> perceive, locate, zoom · <i>Move</i> move_to, move_by, home, wait · <i>Grip</i> gripper · <i>Stop</i> finish. On two-arm robots the same calls take arm = left, right or both.</span></p>
 </section>
 
 <section class="wide">
@@ -309,9 +315,9 @@
 
 <section class="col" id="cite">
   <h2 class="rv">Cite</h2>
-  <div class="code rv"><button class="copy" data-for="bib">Copy</button><pre id="bib"><code>@misc{simplerua2026,
+  <div class="code rv"><button class="copy" data-for="bib">Copy</button><pre id="bib"><code>@misc{li2026simplerua,
   title  = {{Simple-RUA}: Efficiently Adapting Generalist Models for Robot-Use via {RL}},
-  author = {AUTHORS},
+  author = {Li, Yuhuai and Li, Mingxiao and Li, Haoyuan and Huang, Wei and Lin, Jiehong and Wei, Yuxi and Qi, Xiaojuan},
   year   = {2026},
   url    = {https://lin-future.github.io/simple-rua}
 }</code></pre></div>

@@ -84,28 +84,37 @@
   if (reduce || !('IntersectionObserver' in window)) go();
   else {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); setTimeout(go, 350); } }), { threshold: 0.35 });
-    io.observe(fig);
+    io.observe($('#tkVs') || fig);
   }
 })();
 
-/* Robot tasks: tokens per episode and success on LIBERO at 10× steps, the thinking agents against Fast-RUA, which runs robots with thinking off. */
+/* Robot tasks: tokens per episode and Settled success on three LIBERO suites at 10× steps. */
 (() => {
   const fig = document.getElementById('rtFig');
   if (!fig) return;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const k1 = v => (v / 1000).toFixed(1) + 'K';
-  // site_data/numbers.json: LIBERO-2000 / LIBERO-PRO-1590, 10× steps, mean completion tokens per episode, native success
-  const G = [
-    ['LIBERO', '2,000 episodes', [['Qwen4-35B-A3B', 'Simple-RUA before RL', 46574.0, 47.45, 'tb'], ['Simple-RUA', 'RL only', 23117.4, 70.4, 'tu', 'RL on it'], ['PEAR', 'Qwen3.8-27B · RL', 39280.1, 74.75, '', 'RL on it'], ['Fast-RUA', 'Qwen3.8-27B · thinking off', 1405.2, 89.65, 'tx', 'RL on it']]],
-    ['LIBERO-PRO', '1,590 episodes', [['Qwen4-35B-A3B', 'Simple-RUA before RL', 48270.5, 44.09, 'tb'], ['Simple-RUA', 'RL only', 23400.1, 67.23, 'tu'], ['PEAR', 'Qwen3.8-27B · RL', 48027.0, 66.73, ''], ['Fast-RUA', 'Qwen3.8-27B · thinking off', 1708.1, 85.09, 'tx', 'SFT on it']]],
+  // LIBERO-2000 and LIBERO-PRO-1590 tokens from site_data/numbers.json (10× steps, mean completion tokens per episode);
+  // LIBERO-Plus-280 tokens: mean completion tokens over each run's 280 episode records. Success: Settled-10 and native flag, as in the main table.
+  const B = [['LIBERO', '2,000 episodes'], ['LIBERO-PRO', '1,590 episodes'], ['LIBERO-Plus', '280 episodes']];
+  const R = [  // [name, sub, class, [[tokens, settled, flag, note] per suite], index of its base row]
+    ['Qwen4-35B-A3B', 'Simple-RUA before RL', 'tb', [[46574.0, 45.55, 47.45], [48270.5, 42.2, 44.09], [49497.0, 33.93, 34.64]]],
+    ['Simple-RUA', 'RL only', 'tu', [[23117.4, 68.1, 70.4, 'RL on it'], [23400.1, 64.21, 67.23], [23292.0, 63.93, 65.71]], 0],
+    ['PEAR', 'Qwen3.8-27B · RL', 'rt-sep', [[39280.1, 53.8, 74.75, 'RL on it'], [48027.0, 47.36, 66.73], [50078.3, 47.86, 63.93]]],
+    ['Fast-RUA', 'Qwen3.8-27B · SFT, then RL · thinking off', 'tx', [[1405.2, 83.4, 89.65, 'RL on it'], [1708.1, 77.74, 85.09, 'SFT on it'], [1681.1, 81.43, 85.71]]],
   ];
-  const MAX = 50000;
-  document.getElementById('rtG').innerHTML = G.map(([b, sub, rows]) => `<div class="rt-b"><div class="rt-bh"><b>${b}</b><small>${sub}</small><span>tokens per episode</span><span>success</span></div>` +
-    rows.map(([n, s, tok, sr, cls, note], k) => `<div class="rt-r ${cls}" style="--w:${(tok / MAX * 100).toFixed(2)}%;--d:${k * 160}ms" title="${esc(n)} on ${b}: ${Math.round(tok).toLocaleString('en-US')} tokens per episode, ${sr.toFixed(1)}% success">
-      <div class="rt-n"><b>${esc(n)}</b><small>${esc(s)}</small></div>
-      <div class="rt-trk"><i></i><span>${k1(tok)}</span></div>
-      <div class="rt-s">${sr.toFixed(1)}%${note ? `<small>${esc(note)}</small>` : ''}</div></div>`).join('') + '</div>').join('');
+  const MAX = 50078.3 / 0.72;  // the longest bar fills 72% of its track, leaving room for its label
+  document.getElementById('rtG').innerHTML =
+    `<div class="rt-h"><i></i>${B.map(([b, n]) => `<div><b>${b}</b><small>${n}</small><span>tokens per episode</span><span>Settled</span></div>`).join('')}</div>` +
+    R.map(([n, sub, cls, cells, bi], k) => `<div class="rt-r ${cls}"><div class="rt-n"><b>${esc(n)}</b><small>${esc(sub)}</small></div>` +
+      cells.map(([tok, st, fl, note], j) => {
+        const cut = bi !== undefined ? `<em>−${Math.round(100 * (1 - tok / R[bi][3][j][0]))}%</em>` : '';
+        return `<div class="rt-c" style="--w:${(tok / MAX * 100).toFixed(2)}%;--d:${k * 140 + j * 70}ms" title="${esc(n)} on ${B[j][0]}: ${Math.round(tok).toLocaleString('en-US')} tokens per episode; ${st.toFixed(1)}% Settled, ${fl.toFixed(1)}% by the success flag"><u>${B[j][0]}</u>` +
+          `<div class="rt-trk"><i></i><span>${k1(tok)}${cut}</span></div><div class="rt-s">${st.toFixed(1)}%<small>flag ${fl.toFixed(1)}</small>${note ? `<small>${esc(note)}</small>` : ''}</div></div>`;
+      }).join('') + '</div>').join('');
   const go = () => fig.classList.add('go');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) go();
-  else { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); setTimeout(go, 250); } }), { threshold: 0.35 }); io.observe(fig); }
+  else { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); setTimeout(go, 250); } }), { threshold: 0.3 }); io.observe(fig); }
+  // the figure's Replay button replays the robot bars too
+  document.getElementById('tkReplay')?.addEventListener('click', () => { fig.classList.remove('go'); void fig.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(go)); });
 })();

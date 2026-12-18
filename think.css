@@ -72,29 +72,48 @@
 @media(max-width:1100px){.tk-cols{grid-template-columns:1fr;gap:22px}.tk-all .fighead{flex-wrap:wrap}}
 
 .tv-tag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;border:1px solid var(--rule);font:500 10.5px var(--mono);color:var(--muted);vertical-align:2px;background:var(--inner)}
-/* robot tasks: tokens per episode */
-.rt-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px;margin-top:8px}
-.rt-bh{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:10px;align-items:end;padding:0 0 6px;border-bottom:1px solid var(--rule);margin-bottom:4px}
-.rt-bh b{font:400 20px/1 var(--serif);color:var(--ink)}
-.rt-bh small{grid-row:2;font:11px var(--mono);color:var(--muted);white-space:nowrap}
-.rt-bh span{grid-row:1 / 3;font:11px var(--mono);color:var(--faint);align-self:end}
-.rt-bh span:last-child{text-align:right}
-.rt-r{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:10px;align-items:center;padding:8px 6px;border-radius:8px}
+/* robot tasks: one row per model, one column per LIBERO suite */
+.rt-g{margin-top:8px}
+.rt-h,.rt-r{display:grid;grid-template-columns:212px repeat(3,minmax(0,1fr));column-gap:26px}
+.rt-h{align-items:end;padding:0 8px 6px;border-bottom:1px solid var(--rule);margin-bottom:4px}
+.rt-h>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:end}
+.rt-h b{font:400 20px/1 var(--serif);color:var(--ink)}
+.rt-h small{grid-row:2;font:11px var(--mono);color:var(--muted);white-space:nowrap;margin-top:3px}
+.rt-h>div>span{grid-row:3;font:10.5px var(--mono);color:var(--faint);margin-top:8px}
+.rt-h>div>span:last-child{grid-column:2;text-align:right}
+.rt-r{align-items:center;padding:9px 8px;border-radius:8px}
+.rt-r.rt-sep{margin-top:10px;position:relative}
+.rt-r.rt-sep::before{content:"";position:absolute;left:8px;right:8px;top:-6px;border-top:1px solid var(--rule)}
 .rt-n b{display:block;font:500 14px var(--sans);color:var(--ink)}
-.rt-n small{display:block;font:10.5px var(--mono);color:var(--muted)}
-.rt-trk{position:relative;height:16px;display:flex;align-items:center}
-.rt-trk i{display:block;height:14px;width:0;border-radius:0 4px 4px 0;background:light-dark(#9d968a,#7a7368);transition:width 1.1s var(--ease) var(--d,0ms)}
+.rt-n small{display:block;font:10.5px/1.35 var(--mono);color:var(--muted)}
+.rt-c{display:grid;grid-template-columns:minmax(0,1fr) 64px;column-gap:8px;align-items:center}
+.rt-c u{display:none}
+.rt-trk{position:relative;height:16px;display:flex;align-items:center;min-width:0}
+.rt-trk i{display:block;flex:none;height:14px;width:0;border-radius:0 4px 4px 0;background:light-dark(#9d968a,#7a7368);transition:width 1.1s var(--ease) var(--d,0ms)}
 .rt.go .rt-trk i{width:var(--w)}
-.rt-trk span{margin-left:8px;font:12px var(--mono);color:var(--muted);opacity:0;transition:opacity .4s calc(var(--d,0ms) + .9s)}
+.rt-trk span{margin-left:7px;font:12px var(--mono);color:var(--muted);white-space:nowrap;opacity:0;transition:opacity .4s calc(var(--d,0ms) + .9s)}
 .rt.go .rt-trk span{opacity:1}
+.rt-trk span em{font:700 12.5px var(--mono);font-style:normal;color:#4d7a1c;margin-left:7px}
 .rt-s{font:500 14px var(--mono);color:var(--ink);text-align:right}
-.rt-s small{display:block;font:10.5px var(--mono);color:var(--muted);font-weight:400}
+.rt-s small{display:block;font:10.5px var(--mono);color:var(--muted);font-weight:400;white-space:nowrap}
 .rt-r.tu{background:light-dark(#fdf3d0,#3a3214);box-shadow:inset 3px 0 0 var(--best)}
 .rt-r.tu .rt-trk i{background:#fbd35b;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 .rt-r.tu .rt-trk span,.rt-r.tu .rt-n b{color:var(--ink);font-weight:600}
 .rt-r.tb .rt-trk i{background:transparent;border:1.5px dashed var(--muted);border-left:0;box-sizing:border-box}
 .rt-r.tb .rt-n b{color:var(--muted)}
 .rt-r.tx{opacity:.7}
-@media(max-width:1100px){.rt-g{grid-template-columns:1fr;gap:22px}}
-@media(max-width:640px){.rt-r{grid-template-columns:104px minmax(0,1fr) 58px;gap:8px}.rt-n small{display:none}.rt-r.tx .rt-n small{display:block}.rt-bh{grid-template-columns:minmax(0,1fr) auto}.rt-bh span:nth-of-type(1){display:none}}
+@media(max-width:1100px){.rt-h,.rt-r{grid-template-columns:150px repeat(3,minmax(0,1fr));column-gap:16px}.rt-c{grid-template-columns:minmax(0,1fr) 60px}.rt-trk span em{display:block;margin:0}.rt-trk{height:auto;min-height:16px}}
+@media(max-width:760px){
+  .rt-h{display:none}
+  .rt-r{grid-template-columns:minmax(0,1fr);row-gap:5px;padding:10px 8px}
+  .rt-c{grid-template-columns:78px minmax(0,1fr) 62px}
+  .rt-c u{display:block;text-decoration:none;font:10.5px var(--mono);color:var(--muted)}
+  .rt-trk span em{display:inline;margin-left:6px}
+}
 @media(prefers-reduced-motion:reduce){.rt-trk i,.rt-trk span{transition:none!important}}
+
+
+/* one figure: robot tasks first, then general questions */
+.tk-gen{margin-top:26px;padding-top:14px;border-top:1px solid var(--rule)}
+
+.rt-s small:first-of-type{color:var(--faint)}

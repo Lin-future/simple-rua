@@ -933,3 +933,23 @@ sup.snr.hot a{background:var(--best);border-color:#000;color:#1d1b18}
 .tbl-more{margin-left:14px;font:500 11.5px var(--mono);color:var(--ink);background:var(--page);border:1px solid var(--ink);border-radius:999px;padding:2px 10px;cursor:pointer;text-transform:none;letter-spacing:0;vertical-align:1px}
 .tbl-more:hover{background:var(--best)}
 .tbl-more::after{content:" ▾"}.main:not(.fold) .tbl-more::after{content:" ▴"}
+/* text shares the figures' left edge; lines stay 720px; side notes sit in the space to the right */
+section.col{max-width:1160px}
+section.col>*{max-width:720px}
+@media (min-width:1360px){
+  :root{--snw:280px}
+  section.col .sn,section.col .sn.wideonly{left:788px}
+}
+
+/* narrow screens: the hero's note shows when its marker is tapped */
+.sn.wideonly:target{display:block}
+
+/* authors under the title */
+.hero .authors{display:flex;flex-wrap:wrap;justify-content:center;column-gap:22px;row-gap:4px;max-width:860px;margin:18px auto 6px;font:400 17px/1.5 var(--sans);color:var(--ink)}
+.hero .authors span{white-space:nowrap}
+.hero .authors sup,.hero .affil sup{font:500 10.5px var(--mono);margin-left:2px;color:var(--muted)}
+.hero .authors .cor{margin-left:2px;color:var(--ink)}
+.hero .affil{display:flex;flex-wrap:wrap;justify-content:center;column-gap:20px;row-gap:2px;margin:0 auto 22px;font:12.5px/1.6 var(--mono);color:var(--muted)}
+.hero .affil span{white-space:nowrap}
+.hero .affil sup{margin:0 3px 0 0}
+@media(max-width:600px){.hero .authors{font-size:15.5px;column-gap:14px}.hero .affil{font-size:11.5px;column-gap:14px}}
