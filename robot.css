@@ -124,3 +124,5 @@
 .rb-think .rb-cur{background:#1d1b18;height:.9em}
 .rb-q.r q{background-image:none;color:var(--muted)}
 @media(max-width:900px){.rb-think{right:12px;bottom:56px;padding:9px 12px 10px}.rb-think q{font-size:15px}}
+/* the legend drops to its own line when the controls fill the row (phones) */
+.rb .ctrl .legend{flex:1 1 240px}
