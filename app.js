@@ -116,12 +116,29 @@ $('#tools').innerHTML = TOOLS.flatMap(([g, gname, list]) => list.map(([t]) => ({
   const [sig, d, call, back, src] = TC[t];
   return `<div class="tcard tool ${g}" tabindex="0" data-tool="${t}" style="--d:${i * 0.35}s">
      <svg class="pic p-${t}" viewBox="0 0 140 96" aria-hidden="true">${PIC[t] || ''}</svg>
-     <div class="ttx"><span class="tg">${gname}</span><code class="tn">${esc(sig)}</code><p class="td">${esc(d)}</p></div>
-     <dl class="tio"><dt>call</dt><dd class="c">${esc(call)}</dd><dt>back</dt><dd class="r">${esc(back)}</dd><dd class="src">${esc(src)}</dd></dl></div>`;
+     <div class="ttx"><span class="tg">${gname}</span><code class="tn">${esc(sig)}</code><p class="td">${esc(d)}</p></div></div>`;
 }).join('');
 {
-  const f = $('#tools');
-  if (!reduce && 'IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => f.classList.toggle('live', e.isIntersecting)), { threshold: 0.2 }).observe(f);
+  const f = $('#tools'), box = $('#tShow'), cards = [...f.querySelectorAll('.tcard')];
+  let cur = -1, held = false, inView = false, timer = 0;
+  const show = i => {
+    cur = (i + cards.length) % cards.length;
+    const t = cards[cur].dataset.tool, [, , call, back, src] = TC[t];
+    cards.forEach((c, k) => c.classList.toggle('sel', k === cur));
+    box.classList.remove('in'); void box.offsetWidth;
+    box.querySelector('.c').textContent = call; box.querySelector('.r').textContent = back;
+    box.querySelector('.src').textContent = src; box.classList.add('in');
+  };
+  const cycle = () => { clearTimeout(timer); if (inView && !held && !reduce) timer = setTimeout(() => { show(cur + 1); cycle(); }, 4200); };
+  cards.forEach((c, k) => {
+    c.addEventListener('mouseenter', () => { held = true; show(k); clearTimeout(timer); });
+    c.addEventListener('focus', () => { held = true; show(k); clearTimeout(timer); });
+    c.addEventListener('mouseleave', () => { held = false; cycle(); });
+  });
+  show(0);
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => {
+    inView = e.isIntersecting; f.classList.toggle('live', inView && !reduce); cycle();
+  }), { threshold: 0.2 }).observe(f);
 }
 
 /* ---------- training charts (dots, pills, linked hover) ---------- */
@@ -250,49 +267,50 @@ const MODELS = [  // [key, name, how trained, trained on]
   ['ours', 'Simple-RUA', 'RL only', '40 LIBERO tasks'],
   ['base', 'Base', 'before RL, same tools', 'nothing'],
   ['frq4', 'Fast-RUA', 'SFT', 'LIBERO-PRO, RoboTwin, RoboDojo, RoboCasa'],
+  ['b27', 'Base', 'before training, Fast-RUA tools', 'nothing'],
   ['fr27', 'Fast-RUA', 'SFT, then RL', 'same SFT data + LIBERO'],
   ['pear', 'PEAR', 'RL', 'LIBERO + 2 RoboDojo tasks'],
   ['neso', 'Neso', 'RL', 'LIBERO-Spatial'],
 ];
-const GROUPS = [['Qwen4-35B-A3B', '3B active per token', 3], ['Qwen3.8-27B', '27B dense', 3]];
+const GROUPS = [['Qwen4-35B-A3B', '3B active per token', 3], ['Qwen3.8-27B', '27B dense', 4]];
 const NA = 'na';
 // [benchmark, detail, {model: [official, 10x, settled]}]; null = not run yet, NA = does not apply
 // settled = strict_settled10_no_release on the 10x runs (numbers.json *__10x__settled10, *__10x_capped__settled10 for Neso, *__settled10_10x for Plus ours/base)
 const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opts.settle: third column is the settle check only
-  ['LIBERO, the training simulator', 'under Settled: points lost from 10× · hatched: that model trained on this benchmark'],
-  ['LIBERO', '4 suites, 2,000 episodes', { ours: [38.4, 70.4, 68.1], base: [25.9, 47.45, 45.55], frq4: [73.6, 81.55, 76.15], fr27: [88.8, 89.65, 83.4], pear: [71.95, 74.75, 53.8], neso: [0.55, 22.55, 19.8] }, { star: 'neso' }],
-  ['LIBERO-PRO', 'perturbed objects, layouts, tasks · 1,590', { ours: [36.29, 67.23, 64.21], base: [23.46, 44.09, 42.2], frq4: [66.98, 76.6, 71.38], fr27: [82.14, 85.09, 77.74], pear: [62.83, 66.73, 47.36], neso: [0.13, 18.55, 16.54] }, { star: 'neso', seen: ['frq4', 'fr27'] }],
-  ['LIBERO-Plus', 'cameras, lighting, noise · 280', { ours: [29.64, 65.71, 63.93], base: [17.14, 34.64, 33.93], frq4: [71.43, 80.71, 75.36], fr27: [84.64, 85.71, 81.43], pear: [60.71, 63.93, 47.86], neso: [0.36, 17.86, 14.29] }, { star: 'neso' }],
-  ['New simulators', 'zero-shot for Simple-RUA · success at the official step limit · small: still holds after a few still steps'],
-  ['RoboTwin 2.0', '50 tasks × 10 · 500', { ours: [35.8, NA, 28.8], base: [31.2, NA, 28.0], frq4: [40.8, NA, 40.8], fr27: [47.2, NA, 47.2], pear: [4.0, NA, 4.0], neso: [11.0, NA, 11.0] }, { one: true, settle: true, seen: ['frq4', 'fr27'] }],
-  ['RoboLab', 'validation tasks · 120', { ours: [39.17, NA, 35.0], base: [23.33, NA, 12.5], frq4: [44.17, NA, 29.17], fr27: [50.83, NA, 34.17], pear: [19.17, NA, 10.0], neso: [17.5, NA, 6.67] }, { one: true, settle: true }],
-  ['RoboDojo', 'all native tasks · 42', { ours: [11.9, NA, 11.9], base: [4.76, NA, 4.76], frq4: [9.52, NA, 9.52], fr27: [23.81, NA, 23.81], pear: [4.76, NA, 4.76], neso: [2.38, NA, 2.38] }, { one: true, settle: true, seen: ['frq4', 'fr27', 'pear'] }],
-  ['New robot', 'zero-shot for every model · success · small: still holds after a few still steps'],
-  ['G1-D digital twin', 'humanoid arm, tall bin · 40', { ours: [50, NA, 32.5], base: [0, NA, 0], frq4: [0, NA, 0], fr27: [0, NA, 0], pear: [0, NA, 0], neso: [0, NA, 0] }, { one: true, settle: true, note: { fr27: 'tipped the bin in all 40' } }],
+  ['LIBERO, the training simulator', ''],
+  ['LIBERO', '4 suites, 2,000 episodes', { ours: [38.4, 70.4, 68.1], base: [25.9, 47.45, 45.55], frq4: [73.6, 81.55, 76.15], b27: [18.4, 60.25, 55.4], fr27: [88.8, 89.65, 83.4], pear: [71.95, 74.75, 53.8], neso: [0.55, 22.55, 19.8] }, { star: 'neso' }],
+  ['LIBERO-PRO', 'perturbed objects, layouts, tasks · 1,590', { ours: [36.29, 67.23, 64.21], base: [23.46, 44.09, 42.2], frq4: [66.98, 76.6, 71.38], b27: [19.56, 56.54, 52.58], fr27: [82.14, 85.09, 77.74], pear: [62.83, 66.73, 47.36], neso: [0.13, 18.55, 16.54] }, { star: 'neso', seen: ['frq4', 'fr27'] }],
+  ['LIBERO-Plus', 'cameras, lighting, noise · 280', { ours: [29.64, 65.71, 63.93], base: [17.14, 34.64, 33.93], frq4: [71.43, 80.71, 75.36], b27: [18.57, 59.29, 55.0], fr27: [84.64, 85.71, 81.43], pear: [60.71, 63.93, 47.86], neso: [0.36, 17.86, 14.29] }, { star: 'neso' }],
+  ['New simulators', 'official step limit · small: Settled'],
+  ['RoboTwin 2.0', '50 tasks × 10 · 500', { ours: [35.8, NA, 28.8], base: [31.2, NA, 28.0], frq4: [40.8, NA, 40.8], b27: [35.2, NA, 35.2], fr27: [47.2, NA, 47.2], pear: [4.0, NA, 4.0], neso: [11.0, NA, 11.0] }, { one: true, settle: true, seen: ['frq4', 'fr27'] }],
+  ['RoboLab', 'validation tasks · 120', { ours: [39.17, NA, 35.0], base: [23.33, NA, 12.5], frq4: [44.17, NA, 29.17], b27: [30.83, NA, 20.0], fr27: [50.83, NA, 34.17], pear: [19.17, NA, 10.0], neso: [17.5, NA, 6.67] }, { one: true, settle: true }],
+  ['RoboDojo', 'all native tasks · 42', { ours: [11.9, NA, 11.9], base: [4.76, NA, 4.76], frq4: [9.52, NA, 9.52], b27: [4.76, NA, 4.76], fr27: [23.81, NA, 23.81], pear: [4.76, NA, 4.76], neso: [2.38, NA, 2.38] }, { one: true, settle: true, seen: ['frq4', 'fr27', 'pear'] }],
+  ['New robot', 'zero-shot for every model · small: Settled'],
+  ['G1-D digital twin', 'humanoid arm, tall bin · 40', { ours: [50, NA, 32.5], base: [0, NA, 0], frq4: [0, NA, 0], b27: [2.5, NA, 2.5], fr27: [0, NA, 0], pear: [0, NA, 0], neso: [0, NA, 0] }, { one: true, settle: true, note: { fr27: 'tipped the bin in all 40' } }],
   ['General', 'score, thinking on'],
-  ['GSM8K', 'grade-school math', { ours: [97.57, NA, NA], base: [97.65, NA, NA], frq4: [97.04, NA, NA], fr27: [97.5, NA, NA], pear: [98.03, NA, NA], neso: [97.57, NA, NA] }, { one: true }],
-  ['IFEval', 'instruction following', { ours: [83.73, NA, NA], base: [81.15, NA, NA], frq4: [75.79, NA, NA], fr27: [88.54, NA, NA], pear: [92.98, NA, NA], neso: [91.68, NA, NA] }, { one: true }],
-  ['Average', 'of the 2 above', { ours: [90.65, NA, NA], base: [89.4, NA, NA], frq4: [86.42, NA, NA], fr27: [93.02, NA, NA], pear: [95.5, NA, NA], neso: [94.62, NA, NA] }, { one: true, avg: true }],
+  ['GSM8K', 'grade-school math', { ours: [97.57, NA, NA], base: [97.65, NA, NA], frq4: [97.04, NA, NA], b27: [97.42, NA, NA], fr27: [97.5, NA, NA], pear: [98.03, NA, NA], neso: [97.57, NA, NA] }, { one: true }],
+  ['IFEval', 'instruction following', { ours: [83.73, NA, NA], base: [81.15, NA, NA], frq4: [75.79, NA, NA], b27: [90.94, NA, NA], fr27: [88.54, NA, NA], pear: [92.98, NA, NA], neso: [91.68, NA, NA] }, { one: true }],
+  ['Average', 'of the 2 above', { ours: [90.65, NA, NA], base: [89.4, NA, NA], frq4: [86.42, NA, NA], b27: [94.18, NA, NA], fr27: [93.02, NA, NA], pear: [95.5, NA, NA], neso: [94.62, NA, NA] }, { one: true, avg: true }],
   ['Spatial understanding', 'score, thinking on'],
-  ['BLINK', 'visual perception', { ours: [80.64, NA, NA], base: [80.69, NA, NA], frq4: [70.49, NA, NA], fr27: [72.54, NA, NA], pear: [75.28, NA, NA], neso: [74.75, NA, NA] }, { one: true }],
-  ['CV-Bench 2D', '2D spatial relations', { ours: [86.23, NA, NA], base: [85.95, NA, NA], frq4: [85.12, NA, NA], fr27: [85.95, NA, NA], pear: [85.05, NA, NA], neso: [85.4, NA, NA] }, { one: true }],
-  ['CV-Bench 3D', 'depth and distance', { ours: [97.33, NA, NA], base: [97.25, NA, NA], frq4: [95.25, NA, NA], fr27: [95.75, NA, NA], pear: [95.83, NA, NA], neso: [95.42, NA, NA] }, { one: true }],
-  ['ERQA', 'embodied reasoning', { ours: [66.0, NA, NA], base: [67.75, NA, NA], frq4: [57.75, NA, NA], fr27: [62.0, NA, NA], pear: [65.25, NA, NA], neso: [63.5, NA, NA] }, { one: true }],
-  ['EmbSpatial', 'embodied spatial', { ours: [83.52, NA, NA], base: [83.21, NA, NA], frq4: [82.72, NA, NA], fr27: [82.97, NA, NA], pear: [84.7, NA, NA], neso: [83.74, NA, NA] }, { one: true }],
-  ['MMSI', 'multi-image spatial', { ours: [51.4, NA, NA], base: [51.6, NA, NA], frq4: [40.2, NA, NA], fr27: [43.2, NA, NA], pear: [47.6, NA, NA], neso: [48.4, NA, NA] }, { one: true }],
-  ['MindCube', 'mental rotation and views', { ours: [81.9, NA, NA], base: [82.67, NA, NA], frq4: [60.67, NA, NA], fr27: [63.33, NA, NA], pear: [74.38, NA, NA], neso: [76.38, NA, NA] }, { one: true }],
-  ['Average', 'of the 7 above', { ours: [78.15, NA, NA], base: [78.45, NA, NA], frq4: [70.31, NA, NA], fr27: [72.25, NA, NA], pear: [75.44, NA, NA], neso: [75.37, NA, NA] }, { one: true, avg: true }],
+  ['BLINK', 'visual perception', { ours: [80.64, NA, NA], base: [80.69, NA, NA], frq4: [70.49, NA, NA], b27: [75.33, NA, NA], fr27: [72.54, NA, NA], pear: [75.28, NA, NA], neso: [74.75, NA, NA] }, { one: true }],
+  ['CV-Bench 2D', '2D spatial relations', { ours: [86.23, NA, NA], base: [85.95, NA, NA], frq4: [85.12, NA, NA], b27: [84.98, NA, NA], fr27: [85.95, NA, NA], pear: [85.05, NA, NA], neso: [85.4, NA, NA] }, { one: true }],
+  ['CV-Bench 3D', 'depth and distance', { ours: [97.33, NA, NA], base: [97.25, NA, NA], frq4: [95.25, NA, NA], b27: [95.58, NA, NA], fr27: [95.75, NA, NA], pear: [95.83, NA, NA], neso: [95.42, NA, NA] }, { one: true }],
+  ['ERQA', 'embodied reasoning', { ours: [66.0, NA, NA], base: [67.75, NA, NA], frq4: [57.75, NA, NA], b27: [65.75, NA, NA], fr27: [62.0, NA, NA], pear: [65.25, NA, NA], neso: [63.5, NA, NA] }, { one: true }],
+  ['EmbSpatial', 'embodied spatial', { ours: [83.52, NA, NA], base: [83.21, NA, NA], frq4: [82.72, NA, NA], b27: [83.82, NA, NA], fr27: [82.97, NA, NA], pear: [84.7, NA, NA], neso: [83.74, NA, NA] }, { one: true }],
+  ['MMSI', 'multi-image spatial', { ours: [51.4, NA, NA], base: [51.6, NA, NA], frq4: [40.2, NA, NA], b27: [46.7, NA, NA], fr27: [43.2, NA, NA], pear: [47.6, NA, NA], neso: [48.4, NA, NA] }, { one: true }],
+  ['MindCube', 'mental rotation and views', { ours: [81.9, NA, NA], base: [82.67, NA, NA], frq4: [60.67, NA, NA], b27: [75.81, NA, NA], fr27: [63.33, NA, NA], pear: [74.38, NA, NA], neso: [76.38, NA, NA] }, { one: true }],
+  ['Average', 'of the 7 above', { ours: [78.15, NA, NA], base: [78.45, NA, NA], frq4: [70.31, NA, NA], b27: [75.42, NA, NA], fr27: [72.25, NA, NA], pear: [75.44, NA, NA], neso: [75.37, NA, NA] }, { one: true, avg: true }],
   ['Agent', 'score, thinking on'],
-  ['ALFWorld Unseen', 'household text agent', { ours: [91.79, NA, NA], base: [92.54, NA, NA], frq4: [85.82, NA, NA], fr27: [72.39, NA, NA], pear: [91.04, NA, NA], neso: [92.54, NA, NA] }, { one: true }],
-  ['BFCL-v4 Single-Turn', 'function calling', { ours: [78.4, NA, NA], base: [78.95, NA, NA], frq4: [80.52, NA, NA], fr27: [82.61, NA, NA], pear: [82.47, NA, NA], neso: [82.7, NA, NA] }, { one: true }],
-  ['BFCL-v4 Multi-Turn', 'multi-turn function calling', { ours: [56.12, NA, NA], base: [53.25, NA, NA], frq4: [54.5, NA, NA], fr27: [64.5, NA, NA], pear: [62.5, NA, NA], neso: [60.75, NA, NA] }, { one: true }],
-  ['WebShop-200', 'web shopping agent', { ours: [53.5, NA, NA], base: [47.5, NA, NA], frq4: [48.0, NA, NA], fr27: [39.0, NA, NA], pear: [33.0, NA, NA], neso: [33.0, NA, NA] }, { one: true }],
-  ['τ²-bench', 'tool-using agent, 278 tasks', { ours: [85.97, NA, NA], base: [85.61, NA, NA], frq4: [75.54, NA, NA], fr27: [74.46, NA, NA], pear: [84.53, NA, NA], neso: [83.81, NA, NA] }, { one: true }],
-  ['Average', 'of the 5 above', { ours: [73.16, NA, NA], base: [71.57, NA, NA], frq4: [68.88, NA, NA], fr27: [66.59, NA, NA], pear: [70.71, NA, NA], neso: [70.56, NA, NA] }, { one: true, avg: true }],
+  ['ALFWorld Unseen', 'household text agent', { ours: [91.79, NA, NA], base: [92.54, NA, NA], frq4: [85.82, NA, NA], b27: [91.79, NA, NA], fr27: [72.39, NA, NA], pear: [91.04, NA, NA], neso: [92.54, NA, NA] }, { one: true }],
+  ['BFCL-v4 Single-Turn', 'function calling', { ours: [78.4, NA, NA], base: [78.95, NA, NA], frq4: [80.52, NA, NA], b27: [82.1, NA, NA], fr27: [82.61, NA, NA], pear: [82.47, NA, NA], neso: [82.7, NA, NA] }, { one: true }],
+  ['BFCL-v4 Multi-Turn', 'multi-turn function calling', { ours: [56.12, NA, NA], base: [53.25, NA, NA], frq4: [54.5, NA, NA], b27: [62.12, NA, NA], fr27: [64.5, NA, NA], pear: [62.5, NA, NA], neso: [60.75, NA, NA] }, { one: true }],
+  ['WebShop-200', 'web shopping agent', { ours: [53.5, NA, NA], base: [47.5, NA, NA], frq4: [48.0, NA, NA], b27: [37.5, NA, NA], fr27: [39.0, NA, NA], pear: [33.0, NA, NA], neso: [33.0, NA, NA] }, { one: true }],
+  ['τ²-bench', 'tool-using agent, 278 tasks', { ours: [85.97, NA, NA], base: [85.61, NA, NA], frq4: [75.54, NA, NA], b27: [85.25, NA, NA], fr27: [74.46, NA, NA], pear: [84.53, NA, NA], neso: [83.81, NA, NA] }, { one: true }],
+  ['Average', 'of the 5 above', { ours: [73.16, NA, NA], base: [71.57, NA, NA], frq4: [68.88, NA, NA], b27: [71.75, NA, NA], fr27: [66.59, NA, NA], pear: [70.71, NA, NA], neso: [70.56, NA, NA] }, { one: true, avg: true }],
 ];
 {
   const t = $('#mainTbl');
-  let hd = `<colgroup><col style="width:176px">${MODELS.map(() => '<col style="width:44px"><col style="width:46px"><col style="width:66px">').join('')}</colgroup><thead>`;
+  let hd = `<colgroup><col style="width:156px">${MODELS.map(() => '<col style="width:40px"><col style="width:42px"><col style="width:56px">').join('')}</colgroup><thead>`;
   hd += `<tr class="tgrp"><th class="bm" rowspan="4">Benchmark</th>${GROUPS.map(([n, s, c], i) => `<th colspan="${c * 3}" class="g0 gp${i}">${n}<small>${s}</small></th>`).join('')}</tr>`;
   hd += `<tr class="mod">${MODELS.map(([k, n, s]) => `<th colspan="3" class="g0${k === 'ours' ? ' us' : ''}">${n}<small>${s}</small></th>`).join('')}</tr>`;
   hd += `<tr class="trn">${MODELS.map(([k, , , t]) => `<th colspan="3" class="g0${k === 'ours' ? ' us' : ''}"><span>trained on</span>${t}</th>`).join('')}</tr>`;
@@ -322,7 +340,7 @@ const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opt
 }
 
 /* ---------- opening: miss, rethink, fix, done ---------- */
-fetch('data/reflect_stack.json').then(r => r.json()).then(R => {
+document.getElementById('reflect') && fetch('data/reflect_stack.json').then(r => r.json()).then(R => {
   const B = R.beats, trace = $('#rTrace'), bar = $('#rBar'), layers = [$('#rA'), $('#rB')], sec = $('#reflect');
   const DUR = [4600, 9000, 6200, 5200];
   const MARK = { miss: ['the fingers closed fully', 'bad'], fix: ['the fingers stopped before closing fully', 'good'] };
@@ -343,7 +361,7 @@ fetch('data/reflect_stack.json').then(r => r.json()).then(R => {
     ? `<div class="rit"><span class="chip t">thinks</span><p data-full="${esc(it.text)}">${it.mark ? `<mark class="hl">${esc(it.text)}</mark>` : esc(it.text)}</p></div>`
     : `<div class="rit"><span class="chip c">calls</span><code>${esc(it.tool)}(${esc(fmtArgs(it.args))})</code></div><div class="rit"><span class="chip r">receipt</span><code><span class="st">${esc(it.status)}</span>${rc(b, it)}</code></div>`).join('')}</li>`).join('');
   bar.innerHTML = B.map((b, i) => `<button data-i="${i}" aria-label="Step ${i + 1}: ${b.label}"><span class="tr"><i></i></span>${i + 1} · ${b.label}</button>`).join('');
-  $('#rNote').innerHTML = `${esc(R.title)} · ${esc(R.robot)} · ${R.turns_total} turns, ${Math.round(R.seconds / 60)} minutes, ended by the model. Quoted text is verbatim from its reasoning and the tool receipts; the side view is drawn from the numbers in them. <details><summary>Instruction given to the model</summary>${esc(R.instruction)}</details>`;
+  $('#rNote').innerHTML = `${esc(R.title)} · ${esc(R.robot)} · ${R.turns_total} turns, ${Math.round(R.seconds / 60)} min, ended by the model. Quotes verbatim; side view drawn from the receipts. <details><summary>Instruction given to the model</summary>${esc(R.instruction)}</details>`;
   const lis = [...trace.children], fills = [...bar.querySelectorAll('i')], btns = [...bar.children];
   B.forEach(b => { const im = new Image(); im.src = b.main; });
   let cur = -1, t0 = 0, paused = false, held = 0, front = 0, typing = 0;
@@ -604,6 +622,14 @@ fetch('data/reflect_stack.json').then(r => r.json()).then(R => {
     const TS = TASKS.map(([k, n], i) => ({ k, n, D: L[i] })).filter(x => x.D);
     if (!TS.length) return;
     wrap.hidden = false;
+    // scoreboard: real-robot tasks finished (these uncut runs) + G1-D digital twin trials (main table)
+    const TWIN = { ours: '20/40', fr27: '0/40', pear: '0/40' };
+    const agents = TS[0].D.runs.map(r => ({ key: r.key, name: r.name, sub: r.sub }));
+    $('#cmpScore').innerHTML = agents.map(g => {
+      const won = TS.filter(x => (x.D.runs.find(r => r.key === g.key) || {}).ok).length;
+      return `<div class="csb ${g.key === 'ours' ? 'us' : ''}"><b class="csn">${esc(g.name)}</b>
+        <div class="csv"><span><em>${won}/${TS.length}</em><small>real-robot tasks done</small></span><span><em>${TWIN[g.key] || '—'}</em><small>digital-twin trials</small></span></div></div>`;
+    }).join('');
     const G = { look: 'var(--look)', move: 'var(--act)', grip: 'var(--act)', stop: 'var(--end)' };
     $('#cmpTabs').innerHTML = TS.map((x, i) => `<button role="tab" class="${i ? '' : 'on'}" data-k="${x.k}"><b>${esc(x.n)}</b><small>${x.D.runs.map(r => `<i class="${r.ok ? 'ok' : 'no'}" title="${esc(r.name)}">${r.ok ? '✓' : '✗'}</i>`).join('')}</small></button>`).join('');
     let D, T, vi = 0, cols = [], els = [], t = 0, rate = 16, playing = false, last = 0, raf = 0, seen = false, near = false;
@@ -639,15 +665,18 @@ fetch('data/reflect_stack.json').then(r => r.json()).then(R => {
         const c = cols[i], done = t >= r.dur, m = r.views[v], el = els[i], rt = Math.min(t, r.dur);
         c.querySelector('.cct u').style.left = (rt / T * 100).toFixed(2) + '%';
         c.classList.toggle('done', done);
-        c.querySelectorAll('.ccq li').forEach(li => li.classList.toggle('on', t >= +li.dataset.t));
+        const qs = [...c.querySelectorAll('.ccq li')]; let lastOn = -1;
+        qs.forEach((li, k) => { const on = t >= +li.dataset.t; li.classList.toggle('on', on); if (on) lastOn = k; });
+        qs.forEach((li, k) => li.classList.toggle('last', k === Math.max(0, lastOn)));
         if (m.frames) {
           let k = 0; m.frames.forEach(([t0], j) => { if (t0 <= rt) k = j; });
           const src = m.frames[k][1]; if (el.getAttribute('src') !== src) el.setAttribute('src', src);
           return;
         }
-        const sp = m.speed || 1, want = Math.max(0, (rt + (m.offset || 0)) / sp);   // speed: the clip is already sp× faster than the robot
+        const sp = m.speed || 1, end = isFinite(el.duration) && el.duration > 0 ? el.duration - 0.05 : Infinity;
+        const want = Math.min(end, Math.max(0, (rt + (m.offset || 0)) / sp));   // speed: the clip is already sp× faster than the robot; hold the last frame if the log runs past the clip
         if (el.seeking) return;
-        if (!playing || done) { if (!el.paused) el.pause(); if (Math.abs(el.currentTime - want) > 0.3 / sp) el.currentTime = want; return; }
+        if (!playing || done || want >= end) { if (!el.paused) el.pause(); if (Math.abs(el.currentTime - want) > 0.3 / sp) el.currentTime = want; return; }
         if (el.playbackRate !== rate / sp) el.playbackRate = rate / sp;
         if (Math.abs(el.currentTime - want) > Math.max(0.8, rate * 0.5) / sp) el.currentTime = want;
         if (el.paused) el.play().catch(() => {});
@@ -692,7 +721,7 @@ fetch('data/reflect_stack.json').then(r => r.json()).then(R => {
 /* ---------- side rail: sections + scroll spy ---------- */
 {
   const rail = $('#rail');
-  const SECS = [['transfer', 'Transfer'], ['how', 'How it works'], ['harness', 'Interface'], ['signature', 'Training'], ['thinkless', 'Thinks less'], ['robot', 'Real robot'], ['cost', 'Cost'], ['results', 'Results'], ['cite', 'Cite']]
+  const SECS = [['real', 'Real robot'], ['thinkless', 'Thinks less'], ['cost', 'Cost'], ['how', 'How it works'], ['case', 'Self-correction'], ['results', 'Results'], ['ablation', 'Ablations'], ['cite', 'Cite']]
     .filter(([id]) => document.getElementById(id));
   rail.insertAdjacentHTML('beforeend', SECS.map(([id, n], k) => `<a href="#${id}" data-id="${id}"><i>${String(k + 1).padStart(2, '0')}</i>${n}<span class="pg"></span></a>`).join(''));
   const links = [...rail.querySelectorAll('a')], ind = rail.querySelector('.ind');
