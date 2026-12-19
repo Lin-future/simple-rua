@@ -1,7 +1,7 @@
 """Tool server (layer 3): argument parsing and checks, turn rules T1/T2, dispatch to a `ToolBackend`, traces.
 
 One code path for every client: the agent loop calls `ToolServer.run_turn` in-process with all calls of one model
-reply; `mcp_stdio.py` calls `ToolServer.call` once per MCP `tools/call` with the client's turn id.
+reply; a client that sends one call at a time uses `ToolServer.call` with its own turn id.
 
 Arguments (contract notes_for_implementers): they arrive as text in `<parameter=...>` blocks, so parsing is lenient
 per the schema type: integers accept '3', '#3', 3.0; numbers accept numeric strings; arrays of numbers accept a list,

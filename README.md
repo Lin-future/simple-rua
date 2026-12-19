@@ -16,7 +16,7 @@
 
 **Simple-RUA** turns a general vision-language model into a robot-use agent with reinforcement learning alone. We trained [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) on 40 simulated LIBERO tasks for 82 H100-hours, with no SFT, no demonstrations and no robot data. The model looks through two cameras, thinks in plain text and calls one of nine general tools per turn. It now drives a real humanoid it has never seen, thinks half as much as before, and keeps its general skills.
 
-This repository holds everything behind those numbers: the agent harness (system prompt, tools, perception, settled-success check), the LIBERO, LIBERO-PRO and LIBERO-Plus evaluation with the exact episode lists, and the RUPO training code with the three-stage recipe that produced the released weights.
+This repository holds everything behind those numbers: the agent harness, RU-Harness (system prompt, tools, perception, settled-success check), the LIBERO, LIBERO-PRO and LIBERO-Plus evaluation with the exact episode lists, and the RUPO training code with the three-stage recipe that produced the released weights.
 
 <div align="center">
 
@@ -33,11 +33,12 @@ This repository holds everything behind those numbers: the agent harness (system
 
 ## News
 
-- **2026-12-18**: weights ([OneTN/Simple-RUA](https://huggingface.co/OneTN/Simple-RUA)), harness, evaluation and RUPO training code released. Technical report coming soon.
+- **2026-12-18**: weights ([OneTN/Simple-RUA](https://huggingface.co/OneTN/Simple-RUA)), RU-Harness, evaluation and RUPO training code released. Technical report coming soon.
 
 ## Highlights
 
 - **Zero-shot sim-to-real.** Trained only on a simulated Franka arm, Simple-RUA drives a real Unitree G1-D it has never seen. In a head-to-head on three real tasks (drawer, stacking, two bins) it completes all three; Fast-RUA completes one and PEAR none.
+- **RU-Harness: tools report facts, the model decides.** Nine tools in one plain chat with standard tool calls, one action a turn, one line of facts back. The same calls drive a Franka arm, a two-arm robot and a real G1-D, and with this harness alone the base model already succeeds in 47.5% of LIBERO episodes.
 - **Half the thinking.** RL halves the base model's tokens per episode on all three LIBERO suites while success rises 22 to 30 points. It uses 41 to 53% fewer tokens than PEAR and succeeds 14 to 17 points more often.
 - **Successes that hold.** A win counts only if the goal still holds after the hand lets go and the scene stays still for 10 steps, and saying "done" too early costs reward. The model learns to check before it stops: 97% of its flagged LIBERO successes still hold after 10 still steps, against 72% for PEAR.
 - **Cheap.** The whole RL run took 32 H20 GPUs for 17.2 hours (≈ 82 H100-hours), 8× to 610× less than other robot-use agents report.
@@ -80,15 +81,58 @@ The [project page](https://lin-future.github.io/simple-rua/) compares Simple-RUA
 
 ## How it works
 
+Two pieces: **RU-Harness** lets a vision-language model act through nine tools, and **RUPO** teaches it to use them, in simulation only.
+
 <p align="center"><img src="assets/readme/fig_how.png" alt="One turn of the agent loop: the model sees two camera views, thinks, calls one tool, reads a one-sentence reply, and the robot's own controller carries out the motion" width="100%"></p>
 
-**One interface for every robot.** Each turn the model sees two camera views, thinks, calls one tool and reads the robot's one-sentence reply. Positions are in centimeters, degrees and camera pixels, so a Franka arm, a two-arm robot and a real G1-D look the same to the model. There are no joint angles, no robot-specific code and no skill library.
+### RU-Harness (Robot-Use Harness)
+
+> **Tools report facts. The model decides.**
+
+| Accurate information | Reliable actions | Honest failure | *The rest is learned* |
+|---|---|---|---|
+| measured, with ± error; never guessed | IK and the robot's own controller | fails fast, says why, status first | *the plan, the checks, when to stop* |
+
+Because it stays this small, one set of calls drives three different robots, and RUPO learns the strategy. Positions are in centimeters, degrees and image points; there are no joint angles, robot-specific code, skills or task rules, and no tool says whether the task is done.
 
 | Look | Move | Grip | Stop |
 |---|---|---|---|
 | `perceive` · `locate` · `zoom` | `move_to` · `move_by` · `home` · `wait` | `gripper` | `finish` |
 
-**Learning by practice: RUPO (Robot-Use Policy Optimization).** Each RL step samples a group of tries on one scene. A try wins only if the goal still holds after the hand lets go and 10 still steps pass; saying "done" too early costs −0.30. Among wins, shorter ones score higher, and the update uses every token of every try, so a long failure is not averaged away.
+**Made for how LLMs call tools.** One plain chat with standard tool calls: serve a model with SGLang or vLLM and it plugs in.
+
+- **One plain chat.** An episode is one standard chat-completions conversation with the nine tool schemas. There are no helper models, repair calls or hidden prompts: `transcript.json` is everything the model saw.
+- **Append-only.** Nothing is edited, trimmed or reordered, and the model's thinking stays where it was written. Each request repeats the last one exactly and adds to it, so the server can reuse its prefix cache and RL trains on the exact tokens that were served.
+- **Lenient in, strict out.** Arguments are read by type: `[1, 2, 3]`, `"[1, 2, 3]"` and `"1, 2, 3"` are the same list. A wrong call gets `BAD_ARGS`, which names the argument and the valid choices, and the robot does not move.
+- **One action a turn.** Looks are free; at most one move or grip runs per turn, so the model sees the result of every action before the next one. `finish` goes in a turn of its own.
+- **Facts back, status first.** Every reply starts with a status (`DONE`, `BLOCKED`, `STOPPED`, `SLIPPED`, `IK_FAIL`, ...) and gives measured values with error estimates. Tool messages are text; the turn's images follow in one user message.
+- **Honest by construction.** Tools see only what a real robot has: cameras, depth and its own joints. In simulation, a runtime guard raises an error if a tool reads object poses or the success check, and the judge runs only after the episode ends.
+
+```python
+# the loop, in short (src/simple_rua/harness/loop/agent_loop.py)
+chat = [system(CONTRACT), user(task, camera_views, perceive())]
+for turn in range(max_turns):
+    reply = llm.chat(chat, tools=CONTRACT.tools)   # one request per turn
+    chat.append(reply)                             # verbatim, thinking included
+    if not reply.tool_calls:                       # allowed once, to plan
+        chat.append(user("No action was taken.")); continue
+    receipts = server.run_turn(reply.tool_calls)   # looks: any number; actions: at most one
+    chat += tool_messages(receipts) + [user(images)]
+    if server.done: break                          # finish, or a budget ran out
+reward = judge(scene)                              # simulation only; never enters the chat
+```
+
+The system prompt, the opening message and the nine schemas live in one frozen file, [`tool_contract.json`](src/simple_rua/harness/contract/tool_contract.json), and every episode records its hashes in `result.json`. To try another model, point RU-Harness at its server:
+
+```bash
+simple-rua run --task libero_goal_t3 --seed 11 --llm-url http://<host>:<port>/v1 --model <served model name>
+```
+
+### RUPO (Robot-Use Policy Optimization)
+
+> **Wins must hold. Shorter wins score higher.**
+
+Each RL step samples a group of tries on one scene. A try wins only if the goal still holds after the hand lets go and 10 still steps pass; saying "done" too early costs −0.30. Among wins, shorter ones score higher, and the update uses every token of every try, so a long failure is not averaged away.
 
 <p align="center"><img src="assets/readme/fig_training.png" alt="Over 120 RL steps on LIBERO-400, success rises from 49.8% to 72.0% and tokens per episode fall from 46.8K to 22.7K" width="100%"></p>
 
