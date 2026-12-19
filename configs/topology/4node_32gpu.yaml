@@ -1,0 +1,26 @@
+# Release topology: 4 nodes x 8 GPUs.
+#   2 train nodes   (16 GPUs): FSDP2 full-parameter trainer, CPU AdamW (fp32 master weights + states).
+#   2 rollout nodes (16 GPUs): one SGLang server per GPU, warm simulator pools, the TITO proxy and the
+#                              orchestrator on the first rollout node (the rollout master).
+# In stage C the train nodes also host warm simulators + an episode worker (TRAIN_SIM_WORKERS in the
+# recipe); scripts/train/train.sh adds them to the rollout master's episode workers.
+#
+# Node addresses come from the hosts file given to scripts/train/train.sh (one "<role> <address>" line per
+# node; the first rollout line is the rollout master, the first train line is train rank 0).
+#
+# What the release nodes had: 8 x 96 GB GPUs, enough host RAM for the CPU optimizer shards (~210 GB per
+# train node for 2 nodes) plus the shared 41 GiB per-layer embedding table, and 96 warm simulators per
+# rollout node (stage C). All nodes saw the same run directory (TRANSPORT=shared_fs here; the release
+# itself used node-local tmpfs + ssh, TRANSPORT=ssh).
+name: 4node_32gpu
+nodes: {train: 2, rollout: 2}
+env:
+  NNODES: 2                 # train nodes
+  NPROC_PER_NODE: 8         # trainer ranks per train node
+  ROLLOUT_PER_NODE: 8       # SGLang servers per rollout node
+  TRANSPORT: shared_fs
+role_env:
+  train:
+    CUDA_VISIBLE_DEVICES: "0,1,2,3,4,5,6,7"
+  rollout:
+    CUDA_VISIBLE_DEVICES: "0,1,2,3,4,5,6,7"

@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use Simple-RUA, please cite it as below."
+title: "Simple-RUA: Efficiently Adapting Generalist Models for Robot-Use via RL"
+type: software
+license: Apache-2.0
+url: "https://lin-future.github.io/simple-rua/"
+repository-code: "https://github.com/Lin-future/simple-rua"
+authors:
+  - family-names: Li
+    given-names: Yuhuai
+    affiliation: The University of Hong Kong
+  - family-names: Li
+    given-names: Mingxiao
+    affiliation: Horizon Robotics
+  - family-names: Li
+    given-names: Haoyuan
+    affiliation: Zhejiang University
+  - family-names: Huang
+    given-names: Wei
+    affiliation: The University of Hong Kong
+  - family-names: Lin
+    given-names: Jiehong
+    affiliation: The University of Hong Kong
+  - family-names: Wei
+    given-names: Yuxi
+    affiliation: The University of Hong Kong
+  - family-names: Qi
+    given-names: Xiaojuan
+    affiliation: The University of Hong Kong
+date-released: "2026-12-18"

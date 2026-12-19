@@ -1,0 +1,33 @@
+--- a/liberopro/liberopro/bddl_files/libero_10_task/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl
++++ b/liberopro/liberopro/bddl_files/libero_10_task/KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it.bddl
+@@ -63,7 +63,7 @@
+   )
+ 
+   (:goal
+-  And (Turnon flat_stove_1) (On chefmate_8_frypan_1 flat_stove_1_cook_region))
++  (And (Turnon flat_stove_1) (On chefmate_8_frypan_1 flat_stove_1_cook_region))
+ )
+ 
+ )
+--- a/liberopro/liberopro/bddl_files/libero_spatial_task/pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate.bddl
++++ b/liberopro/liberopro/bddl_files/libero_spatial_task/pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate.bddl
+@@ -129,7 +129,7 @@
+   )
+ 
+   (:goal
+-  (On akita_black_bowl_2 plate_1))
++  (And (On akita_black_bowl_2 plate_1))
+ )
+ 
+ )
+--- a/liberopro/liberopro/bddl_files/libero_spatial_task/pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate.bddl
++++ b/liberopro/liberopro/bddl_files/libero_spatial_task/pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate.bddl
+@@ -129,7 +129,7 @@
+   )
+ 
+   (:goal
+-  (On akita_black_bowl_2 plate_1))
++  (And (On akita_black_bowl_2 plate_1))
+ )
+ 
+ )

@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simple-rua"
+version = "0.1.0"
+description = "Simple-RUA: a reasoning model that drives a robot arm through nine tools (LIBERO harness, evaluation and RUPO training)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+classifiers = [
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "numpy",
+  "scipy",
+  "pillow",
+  "opencv-python-headless",
+  "httpx",
+  "tokenizers",
+  "pyyaml",
+]
+
+[project.optional-dependencies]
+# simulator side: LIBERO / LIBERO-PRO themselves are installed from their repos (see install/)
+libero = [
+  "mujoco==3.3.0",
+  "robosuite==1.5.2",
+  "numpy==1.26.4",
+  "scipy>=1.13,<1.18",
+  "PyOpenGL>=3.1",
+  "h5py>=3.10",
+  "bddl>=1.0.1",
+  "easydict>=1.10",
+  "cloudpickle>=2.2",
+  "gym>=0.26",
+  "imageio>=2.34",
+  "matplotlib>=3.8",
+]
+# RUPO training (scripts/train/): also needs a Qwen4-capable SGLang build for rollouts (SGLANG_PYTHON)
+train = [
+  "torch>=2.7",
+  "transformers>=5.26",
+  "flash-linear-attention",
+  "triton",
+  "safetensors",
+  "orjson",
+]
+dev = ["pytest>=7"]
+
+[project.scripts]
+simple-rua = "simple_rua.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"simple_rua.harness.contract" = ["*.json"]
+"simple_rua.envs.libero.hexashell" = ["LICENSE", "NOTICE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

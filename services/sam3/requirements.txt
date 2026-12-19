@@ -1,0 +1,15 @@
+# SAM 3 service (services/sam3/sam3_server.py). Python 3.11 tested.
+# Install torch 2.7.1 + torchvision 0.22.1 first, from the PyTorch index for your CUDA, e.g.
+#   pip install torch==2.7.1 torchvision==0.22.1 --index-url https://download.pytorch.org/whl/cu128
+# (cu128 also covers RTX 50xx / Blackwell), then this file, then the `sam3` package from
+# facebookresearch/sam3 @ 660a5e9 with third_party/sam3/patches. install.sh does all three.
+numpy==1.26.4
+pillow==12.3.0
+scipy==1.17.1
+timm==1.0.30
+iopath==0.1.10
+ftfy==6.1.1
+regex
+tqdm
+typing_extensions
+huggingface_hub

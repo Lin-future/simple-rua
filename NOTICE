@@ -1,0 +1,62 @@
+Simple-RUA
+Copyright 2026 The Simple-RUA Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+It includes or builds on the following work by others.
+
+Included in this repository
+---------------------------
+
+HexaShell (Apache License 2.0)
+  https://github.com/HexaFuture/HexaShell
+  - src/simple_rua/envs/libero/hexashell/ is a modified copy of parts of HexaShell; its own
+    LICENSE and NOTICE are kept in that folder.
+  - services/sam3/sam3_server.py is derived from HexaShell's services/sam3_server.py, with an
+    added cache of image features.
+
+LIBERO-PRO task fixes (ours, MIT like the files they change)
+  - third_party/libero_pro/patches/ holds three BDDL fixes and three init-state files that
+    install/libero_pro/install.sh applies on top of LIBERO-PRO.
+
+LIBERO-Plus patch
+  - third_party/libero_plus/patches/patch_libero_plus_robosuite15.py ports LIBERO-Plus to
+    robosuite 1.5 and is applied to a clone the user downloads. To replace whole sections of
+    LIBERO-Plus files it embeds rewritten excerpts of them: robosuite hooks and the camera
+    noise functions of libero/libero/envs/env_wrapper.py. Those noise functions (zoom blur,
+    fog, glass blur and others) come from the ImageNet-C corruption code by Dan Hendrycks and
+    Thomas Dietterich (https://github.com/hendrycks/robustness, Apache License 2.0). LIBERO-Plus
+    has no licence file (see below); no LIBERO-Plus file is otherwise included.
+
+SAM 3 patch (ours)
+  - third_party/sam3/patches/ holds a small fix to SAM 3's model builder (it finds its BPE
+    vocabulary without pkg_resources), applied to a clone the user downloads; no SAM 3 file
+    is included.
+
+Downloaded by the install scripts, not included
+-----------------------------------------------
+
+LIBERO (MIT License, Copyright (c) 2023 Lifelong Robot Learning)
+  https://github.com/Lifelong-Robot-Learning/LIBERO, through the RLinf fork
+  https://github.com/RLinf/LIBERO (see third_party/libero/UPSTREAM).
+
+LIBERO-PRO (MIT License)
+  https://github.com/Zxy-MLlab/LIBERO-PRO, through the RLinf fork
+  https://github.com/RLinf/LIBERO-PRO (see third_party/libero_pro/UPSTREAM).
+
+LIBERO-Plus
+  https://github.com/sylvestf/LIBERO-plus. The code repository has no licence file; its
+  Hugging Face dataset card says MIT. Check with its authors before redistributing it.
+
+SAM 3 (SAM License, Meta)
+  https://github.com/facebookresearch/sam3 and the facebook/sam3 checkpoint. Using SAM 3 means
+  accepting the SAM License; publications that use it must acknowledge SAM 3.
+
+robosuite (MIT License), MuJoCo (Apache License 2.0), and the other Python packages listed in
+pyproject.toml and install/constraints-sim.txt, under their own licences.
+
+Model weights
+-------------
+
+The Simple-RUA weights (https://huggingface.co/OneTN/Simple-RUA) are fine-tuned from
+Qwen4-35B-A3B and are distributed under the licence stated on that page; the base model's own
+licence also applies.

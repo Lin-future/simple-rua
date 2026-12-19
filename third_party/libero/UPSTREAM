@@ -1,0 +1,14 @@
+# LIBERO on robosuite 1.5 (import name: libero). Not vendored: install/libero/install.sh clones it.
+name:        rpent-libero 0.2.0
+repo:        https://github.com/RLinf/LIBERO          (branch rpent)
+commit:      a8323074d93a09e32bd898630a70531b1f51bc77  # 2026-09-08
+license:     MIT, Copyright (c) 2023 Lifelong Robot Learning (LICENSE in the repo)
+origin:      fork of https://github.com/Lifelong-Robot-Learning/LIBERO (Liu et al., NeurIPS 2023
+             Datasets and Benchmarks), ported to robosuite 1.5 by the RLinf team
+patches:     none
+assets:      not needed by Simple-RUA: its evaluation loads the four LIBERO suites through the
+             LIBERO-PRO package (liberopro), whose copies of their BDDL and init files are
+             byte-identical to this repo's (checked), with the LIBERO-PRO assets.
+             (LIBERO's own assets, if wanted: https://huggingface.co/datasets/RLinf/LIBERO-assets
+             @ 3ba78404b48e8c70fa4ac9782d5aac8e5b46d55f, 586 files, 422 MB; every file name is
+             also in LIBERO-PRO-assets.)

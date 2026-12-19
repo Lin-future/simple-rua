@@ -1,0 +1,22 @@
+# SAM 3 (Segment Anything Model 3), Meta. Not vendored: services/sam3/install.sh clones it.
+name:        sam3
+repo:        https://github.com/facebookresearch/sam3
+commit:      660a5e9e1b8b4c02c0ad97229b88a09a6e4ff5b7   # 2026-08-26, an ancestor of main
+license:     SAM License (last updated 2025-11-19), see LICENSE in the repo. Code and weights are
+             "SAM Materials": use or redistribution means accepting it, a copy of the licence
+             must go with any copy, and publications must acknowledge SAM.
+patches:     patches/0001-model_builder-find-bpe-vocab-without-pkg_resources.patch
+             (finds the BPE vocabulary next to model_builder.py instead of through
+             pkg_resources, which setuptools >= 81 no longer ships; no model change)
+same as:     https://github.com/RLinf/sam3 @ c1f6b1e83967c912f675d8975d437ccdc41e17d8
+             (= this commit + this patch, byte for byte; the reported runs used that build)
+
+# Checkpoint (not shipped, not mirrored; services/sam3/download_checkpoint.sh fetches it)
+weights:     https://huggingface.co/facebook/sam3  (gated: accept the SAM License there first)
+file:        sam3.pt
+revision:    3c879f39826c281e95690f02c7821c4de09afae7
+sha256:      9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e
+size:        3450062241 bytes
+mirror:      https://modelscope.cn/models/facebook/sam3 (same file, same sha256, checked 2026-12-18)
+note:        the runs reported for Simple-RUA used exactly this file (same sha256); internally it
+             was labelled sam3_f8ee5d16.

@@ -1,0 +1,22 @@
+# LIBERO-PRO on robosuite 1.5 (import name: liberopro). Not vendored: install/libero_pro/install.sh
+# clones it. Simple-RUA runs all LIBERO and LIBERO-PRO suites through this package.
+name:        rpent-liberopro 0.2.0
+repo:        https://github.com/RLinf/LIBERO-PRO      (branch rpent)
+commit:      d1e11fb181b8544487d27742c0caa3a4d46452ad  # 2026-09-07
+license:     MIT (LICENSE in the repo)
+origin:      fork of https://github.com/Zxy-MLlab/LIBERO-PRO (LIBERO-PRO benchmark), renamed to
+             the liberopro package and ported to robosuite 1.5 by the RLinf team
+assets:      in the repo at liberopro/liberopro/assets (864 files, 617 MB), byte-identical (md5)
+             to https://huggingface.co/datasets/RLinf/LIBERO-PRO-assets
+             @ e4b10c9adc5735c9c8776917527178e693ef10b3 (the same 864 files + .gitattributes,
+             644,011,553 bytes, not gated), which the reported runs used.
+patches:     patches/0001-task-suites-goal-and.patch
+             patches/init_states/**/*.pruned_init.npy + patches/apply_task_fixes.py
+             Three task-perturbation tasks cannot run upstream: their BDDL goal is not wrapped
+             in (And ...) and their .pruned_init files hold 0 init states:
+               libero_10_task       KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it
+               libero_spatial_task  pick_up_the_black_bowl_on_the_cookie_box_and_place_it_on_the_plate
+               libero_spatial_task  pick_up_the_black_bowl_on_the_stove_and_place_it_on_the_plate
+             The patch wraps the goals and installs 50 init states per task (float64, the same
+             count and width as the suite's other tasks). The 1590-episode LIBERO-PRO list counts
+             these tasks; libero_10_object task 4 stays empty upstream and is left out of it.

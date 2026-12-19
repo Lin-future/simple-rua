@@ -1,0 +1,269 @@
+# RUPO release recipe: the three training stages that produced the released Simple-RUA weights
+# (Qwen4-35B-A3B + the 9-tool harness, RL only, 40 LIBERO tasks).
+#
+#   stage A  steps   1-90   from the base model, fresh optimizer        -> step_000090
+#   stage B  steps  91-100  weights-only from A step 90, fresh optimizer -> step_000010
+#   stage C  steps 101-120  weights-only from B step 10, fresh optimizer -> step_000020 (= released weights)
+#
+# Every key is the environment variable read by scripts/train/train_node.sh or rollout_node.sh (the
+# section names only group them). `python -m simple_rua.rl.config env --stage C --role train` prints
+# the merged values (shared, then the stage block, then the topology file) as `export` lines.
+#
+# Values are the ones the original launch scripts set, or the launcher defaults they relied on;
+# stages A and B ran an earlier code revision whose reward rules are selected with RUPO_VARIANT=stage_ab.
+# Infrastructure (hosts, ports, paths, GPU counts) lives in configs/topology/*.yaml and the shell env.
+
+recipe: rupo_release
+stage_order: [A, B, C]
+
+shared:
+  trainer:
+    TRAIN_SCOPE: full_moe            # full-parameter MoE training (no LoRA)
+    OPTIMIZER_MODE: adamw_cpu_fp32   # AdamW with fp32 master weights and states on CPU
+    ADAM_BETA2: 0.98
+    WEIGHT_DECAY: 0.0
+    LR: 1.0e-6                       # LR / LR_MIN / LR_SCHEDULE / LR_DECAY_STEPS: every stage sets its own
+    LR_MIN: 2.5e-7
+    LR_SCHEDULE: cosine
+    LR_DECAY_STEPS: 100
+    LR_WARMUP_STEPS: 0
+    RESUME_WARMUP_STEPS: 4           # linear LR warm-up after a weights-only resume
+    MAX_GRAD_NORM: 0.5
+    FREEZE_ROUTER: 1
+    ROUTER_LR_MULT: 0.3              # unused while FREEZE_ROUTER=1
+    FREEZE_VISUAL: 0
+    VISUAL_LR_MULT: 0.8
+    VISUAL_PATCH_LR_MULT: -1.0       # -1 = inherit VISUAL_LR_MULT
+    VISUAL_EARLY_LR_MULT: -1.0
+    VISUAL_UPPER_LR_MULT: -1.0
+    UNFREEZE_HYPER_CONNECTION: 0
+    KL_REF_COEF: 0.0                 # no KL term
+    LOSS_MODE: icepop                # IcePop-masked policy gradient
+    ICEPOP_HIGH: 2.0                 # upper train/rollout probability-ratio bound
+    ENTROPY_ABS_THRESH: 1.55         # entropy guard: decay LR when entropy > max(abs, rel * baseline) ...
+    ENTROPY_REL_MULT: 1.45
+    ENTROPY_CONSECUTIVE_STEPS: 3     # ... for this many consecutive steps
+    ENTROPY_LR_DECAY_FACTOR: 0.6
+    MAX_SEQ_LEN: 92000
+    SAVE_CKPT_EVERY: 10
+    ATTN_IMPL: qsa_sparse_triton
+    FAST_KERNELS: 1
+    SEQUENCE_PACKING: 1
+    SKIP_STARTUP_SYNC: 0             # push the starting weights to every SGLang server before step 1
+
+  reward:
+    RUPO_VARIANT: stage_c                # stage_ab = reward/admission rules of stages A and B, stage_c = stage C
+    PROGRESS_REWARD: 1                 # verifiable physical-progress potential reward + turn credit
+    PROGRESS_ALPHA_P: 0.45
+    PROGRESS_ALPHA_E: 0.05
+    PROGRESS_TURN_BUDGET: 45
+    PROGRESS_TURN_LAMBDA: 0.30
+    PROGRESS_TURN_CLIP: 2.0
+    GRADED_REWARD: 0
+    PARTIAL_NATIVE_REWARD: 0.60      # graded-reward terms: unused while GRADED_REWARD=0
+    PARTIAL_SUBGOAL_SCALE: 0.35
+    PARTIAL_HELD_REWARD: 0.05
+    FINISH_FP_PENALTY: -0.10         # episode reward for a false `finish` (passed to the progress reward)
+    FINISH_FP_TURN_PENALTY: 0.25     # turn penalty on the final turn of a false `finish`
+    NO_HELD_REWARD_ON_TURN_LIMIT: 1
+    NO_LOSS_MASK_TRUNCATED_TURNS: 1  # turns cut at max_tokens stay trainable
+    ACTION_TOKEN_WEIGHT: 3.0         # per-token weight after </think> (mean-normalized per chain)
+    THINK_TOKEN_WEIGHT: 1.0
+    EFF_PENALTY_COEF: 0.02           # group-relative penalty on overly long turns
+    EFF_TURN_MIN_TOKENS: 4096
+    EFF_T2_TURN_MIN_TOKENS: 2048
+    CONCISE_WIN_BONUS: 0.15          # bonus for strict wins shorter than the group median
+    CLEAN_GRASP_WIN_BONUS: 0.0
+    REPEAT_TURN_PENALTY: 0.10
+    STRICT_ZERO_CENTER_TOKENS: 1     # token-weighted zero-centering of the batch advantage
+    FAILURE_LEN_WEIGHT_CAP_RATIO: 1.25
+    ZERO_WIN_LEN_CAP_TOKENS: 24576
+    EXPLORE_DV_PROTECT_FRAC: 0.50    # critic-gated terms: inert without a critic
+    EXPLORE_DV_THRESHOLD: 0.02
+    EMPTY_GRASP_TURN_PENALTY: 0.0    # dense causal grasp terms (stage C only)
+    GRASP_SLIP_TURN_PENALTY: 0.0
+    WRONG_GRASP_TURN_PENALTY: 0.0
+    FIRST_GRASP_CLEAN_BONUS: 0.0
+    SHORT_CIRCUIT_TURN_PENALTY: 0.0
+    CAUSAL_PREV_TURN_FRAC: 0.0
+
+  rollout:
+    TARGET_GROUPS: 16                # groups per training step (16 x G=8 = 128 episodes)
+    MAX_POLICY_LAG: 4                # max policy versions between sampling and training
+    SUPPLY_BATCHES: 1.6
+    SUPPLY_CAP: 26
+    SUPPLY_CAP_MODE: work
+    MIN_WORKER_FILL: 0.65
+    CONCURRENCY: 224                 # episodes in flight (whole rollout fleet)
+    SIM_WORKERS: 80                  # warm simulators per rollout node
+    SIM_MAX_EPISODES: 100            # recycle a simulator after N episodes
+    TRAIN_SIM_WORKERS: 0             # warm simulators on train nodes (extra episode workers)
+    TRAIN_SIM_NICE: 10
+    TRAIN_SIM_MAX_EPISODES: 100
+    EFFORT: xhigh                    # chat reasoning effort
+    MAX_TURNS: 42
+    MAX_TOKENS: 12288                # per request; the proxy clamps turn 1 / later turns:
+    TURN1_MAX_TOKENS: 12288
+    TURN2_MAX_TOKENS: 6144
+    EPISODE_MAX_COMP_TOKENS: 56000   # proxy fallback episode budget (tiered budgets below apply first)
+    MAX_IMAGES: 220
+    CONTEXT_BUDGET: 88000
+    CONTEXT_RESERVE: 6144
+    TIERED_BUDGET: 1
+    BUDGET_STD_COMP_TOKENS: 48000
+    BUDGET_STD_MAX_TURNS: 42
+    BUDGET_STD_TIMEOUT_S: 1800
+    BUDGET_DEEP_COMP_TOKENS: 56000
+    BUDGET_DEEP_MAX_TURNS: 52
+    BUDGET_DEEP_TIMEOUT_S: 2100
+    BUDGET_UNSEEN_DEEP_SLOTS: 0
+    BUDGET_DEEP_SUITES: libero_10
+    SUITE_PRIORITY_MULT: "libero_goal=1.6,libero_spatial=1.6,libero_object=1.0,libero_10=0.6"
+    GRESO_MAX_L10_FRAC: 0.20
+    EXTRA_EPISODE_ARGS: "--auto-dual-cam --auto-agent-px 256 --auto-wrist-px 320"
+    SENSOR_MODE: R                   # realistic stereo depth
+    NO_WRIST_D405: 0                 # with wrist D405 depth noise
+    PARITY_EPISODES: 4               # trainer/rollout logprob parity check before step 1
+    EPISODE_TIMEOUT_S: 1800
+    TRAIN_STEP_TIMEOUT_S: 3600
+    SYNC_RETRY_MAX_ATTEMPTS: 2
+    PROXY_EP_TTL: 3600.0
+    PROXY_MAX_STATE_MB: 1024
+    TOP_LOGPROBS: 8                  # sampler top-k logprobs recorded per token
+    DURATION_S: 604800               # wall-clock cap; the recipe stops by step count
+    CLEAN_FRESH: 1
+
+  serving:
+    MEM_FRACTION_STATIC: 0.87
+    MAMBA_MEM_RATIO: 0.75
+    KV_CACHE_DTYPE: fp8_e4m3
+    QSA_INDEXER_DTYPE: bfloat16
+    SPEC_ALGO: NEXTN                 # MTP speculative decoding
+    SPEC_NUM_STEPS: 1
+    SPEC_EAGLE_TOPK: 1
+    SPEC_NUM_DRAFT_TOKENS: 2
+    MM_SERVING_OPTS: 0               # 1 = multimodal serving options of stage C (see rollout_node.sh)
+    SHARED_PLE_SHM: 0
+    CPU_MM_PREPROCESS: 0
+    MM_PREPROCESS_CACHE_MB: 4096
+    MM_PROCESSOR_WORKERS: 4
+    MM_IO_WORKERS: 16
+    SGLANG_LOG_LEVEL: warning
+
+  systems:                           # memory / speed only
+    CPU_OPT_THREADS: 8
+    LOAD_WORKERS: 12
+    PACK_MAX_TOKENS: 54000
+    OFFLOAD_SEQ_THRESH: 54000
+    OFFLOAD_MID_SEQ_THRESH: 68000
+    OFFLOAD_MID_STRIDE: 4
+    OFFLOAD_LAYER_STRIDE: 2
+    OFFLOAD_FULL_SEQ_THRESH: 78000
+    MAX_HEAVY_OFFLOAD_RANKS_PER_SLOT: 8
+    CKPT_SKIP_EVERY: 0
+    CKPT_SKIP_MAX_SEQ: 50000
+    KEEP_SYNC_DIRS: 2
+    REMOTE_PUSH_STREAMS: 4
+    ACTOR_READY_TIMEOUT_S: 1200
+
+stages:
+  A:
+    description: "steps 1-90 from the base model"
+    init: base                       # TRAIN_MODEL_PATH weights, fresh optimizer
+    steps: 90
+    keep_checkpoint: 90
+    trainer:
+      LR: 1.5e-6
+      LR_MIN: 5.0e-7
+      LR_SCHEDULE: constant
+      LR_WARMUP_STEPS: 3
+      LR_DECAY_STEPS: 120            # unused with a constant schedule
+      RESUME_WARMUP_STEPS: 3         # unused (no resume)
+      MAX_GRAD_NORM: 1.0
+      VISUAL_LR_MULT: 2.0
+      ENTROPY_ABS_THRESH: 2.45
+      ENTROPY_REL_MULT: 2.2
+      ENTROPY_CONSECUTIVE_STEPS: 4
+      ENTROPY_LR_DECAY_FACTOR: 0.7
+    reward:
+      RUPO_VARIANT: stage_ab
+
+  B:
+    description: "steps 91-100, weights-only from stage A step 90"
+    init: {stage: A, step: 90}
+    steps: 10
+    keep_checkpoint: 10
+    trainer:
+      LR: 1.0e-6
+      LR_MIN: 3.0e-7
+      LR_SCHEDULE: cosine
+      LR_DECAY_STEPS: 80
+    reward:
+      RUPO_VARIANT: stage_ab
+    rollout:
+      TURN2_MAX_TOKENS: 8192         # not set by the stage-B launch: launcher default
+      EPISODE_MAX_COMP_TOKENS: 65536 # not set by the stage-B launch: launcher default
+      # TURN1_MAX_TOKENS was also left at its launcher default (16384); the proxy clamps turn 1 to
+      # min(MAX_TOKENS, TURN1_MAX_TOKENS) = 12288 either way, so 12288 is kept here.
+
+  C:
+    description: "steps 101-120, weights-only from stage B step 10 (released weights = step 20)"
+    init: {stage: B, step: 10}
+    steps: 20
+    keep_checkpoint: 20
+    trainer:
+      LR: 1.0e-6
+      LR_MIN: 2.5e-7
+      LR_SCHEDULE: cosine
+      LR_DECAY_STEPS: 100
+      VISUAL_PATCH_LR_MULT: 0.3
+      MAX_SEQ_LEN: 96000
+      SAVE_CKPT_EVERY: 5
+    reward:
+      RUPO_VARIANT: stage_c
+      PROGRESS_TURN_BUDGET: 50
+      PROGRESS_TURN_LAMBDA: 0.45
+      PROGRESS_TURN_CLIP: 0.30
+      FINISH_FP_PENALTY: 0.0
+      FINISH_FP_TURN_PENALTY: 0.30
+      CLEAN_GRASP_WIN_BONUS: 0.15
+      EMPTY_GRASP_TURN_PENALTY: 0.08
+      GRASP_SLIP_TURN_PENALTY: 0.12
+      WRONG_GRASP_TURN_PENALTY: 0.12
+      FIRST_GRASP_CLEAN_BONUS: 0.10
+      CAUSAL_PREV_TURN_FRAC: 0.50
+    rollout:
+      SUPPLY_BATCHES: 2.4
+      SUPPLY_CAP: 36
+      SUPPLY_CAP_MODE: groups
+      MIN_WORKER_FILL: 0.85
+      CONCURRENCY: 256
+      SIM_WORKERS: 96
+      TRAIN_SIM_WORKERS: 32          # train nodes also host simulators + an episode worker
+      TURN2_MAX_TOKENS: 8192
+      EPISODE_MAX_COMP_TOKENS: 65536 # not set by the stage-C launch: launcher default
+      CONTEXT_BUDGET: 92000
+      BUDGET_DEEP_COMP_TOKENS: 64000
+      BUDGET_DEEP_MAX_TURNS: 60
+      SUITE_PRIORITY_MULT: "libero_goal=1.8,libero_10=1.6,libero_spatial=0.8,libero_object=0.8"
+      GRESO_MAX_L10_FRAC: 0.32
+      EXTRA_EPISODE_ARGS: "--auto-dual-cam --auto-agent-px 512 --auto-wrist-px 512 --auto-dual-collage"
+      SENSOR_MODE: ideal             # noise-free depth
+      NO_WRIST_D405: 1
+    serving:
+      MEM_FRACTION_STATIC: 0.84
+      MAMBA_MEM_RATIO: 0.80
+      MM_SERVING_OPTS: 1
+      SHARED_PLE_SHM: 1
+      CPU_MM_PREPROCESS: 1
+      MM_PREPROCESS_CACHE_MB: 12288
+    systems:
+      LOAD_WORKERS: 16
+      PACK_MAX_TOKENS: 68000
+      OFFLOAD_SEQ_THRESH: 64000
+      OFFLOAD_MID_SEQ_THRESH: 72000
+      MAX_HEAVY_OFFLOAD_RANKS_PER_SLOT: 4
+      CKPT_SKIP_EVERY: 5
+      CKPT_SKIP_MAX_SEQ: 46000
+      KEEP_SYNC_DIRS: 1
+      REMOTE_PUSH_STREAMS: 8

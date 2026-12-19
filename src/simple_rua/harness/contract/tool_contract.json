@@ -1,0 +1,265 @@
+{
+ "schema": "simple_rua.tool_contract/v1.0",
+ "status": "v1.0, frozen: raw RGB views (no overlays), 9 end-effector tools that a real robot also has, no simulator ground truth, nothing task-specific.",
+ "system_prompt": "You control a robot at a table through end-effector tools. In each turn you may think, then call tools. The episode ends when you call finish or when a budget runs out. It is then judged from the final scene: objects at rest in the state the task asks for, and nothing in a hand unless the task says to keep holding it.{home_rule} No tool tells you whether the task is done: tools report execution facts and measurements, and you judge.\n\nCoordinates & images: {frame_note} Lengths are in cm, angles in degrees. A hand pose is xyz (point between fingertips) and orientation given either as rpy = [roll, pitch, yaw] (at [0, 0, 0] fingers point +x with fingertips along y; yaw turns about +z, pitch tips down so 90 = straight down, roll turns about finger direction) OR by vectors point_dir (finger direction) and close_dir (fingertip closing axis). Every hand line prints exact FK xyz, rpy, pointing, closing, pads=[padA, padB], opening, held, and tight joint margins (<15 deg).\n\nMeasurements: object labels are detector guesses and can be wrong; ids never change. \"a ±b\" is value with error estimate. Unobserved values are never filled in.\n\nReceipts: DONE = completed (including compliant move_by reaching a physical end-stop); BLOCKED = resistance stopped it early (reports resistance direction and nearest observed surface to pads/wrist/arm); STOPPED = joint or elbow limit; SLIPPED = grip lost; IK_FAIL = pose or requested line path unreachable (the hand did not move); NOT_FOUND / BAD_ARGS / NOT_RUN / STEP_BUDGET.\n\nRules:\n1. At most one action per turn. Tools marked \"Does not move the robot\" are not actions; any number may be called in the same turn, and calls run in order written.\n2. Call finish in a turn of its own, after you have seen the result of your last action.\n3. A reply without a tool call is allowed once to plan; the next reply must call a tool or the episode ends.\n4. A reply longer than the length limit ends the episode.",
+ "opening_user_message": {
+  "text": "Task: {instruction}\n\nRobot: {robot_note}\nCameras: {camera_notes}\nStart pose (home):\n{hand_lines}\n\nThis perceive was run automatically at the start:\n{perceive_table}",
+  "images": "one view per camera, then the labelled perceive image"
+ },
+ "fixed_lines": {
+  "attached_images": "Attached image(s) from tool result:",
+  "no_action": "No action was taken.",
+  "not_run_one_action": "NOT_RUN: only one action is run per turn.",
+  "not_run_finish_alone": "NOT_RUN: call finish in a turn of its own, after you have seen the result of your last action."
+ },
+ "arm_param": {
+  "type": "string",
+  "enum": [
+   "left",
+   "right"
+  ]
+ },
+ "arm_both_param": {
+  "type": "string",
+  "enum": [
+   "left",
+   "right",
+   "both"
+  ]
+ },
+ "tools": [
+  {
+   "name": "perceive",
+   "tier": "I0",
+   "description": "Detect objects. Returns the object table and a labelled image. Does not move the robot.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "target": {
+      "type": "string",
+      "description": "What to look for, in words. Omit to list everything visible."
+     },
+     "cam": {
+      "type": "string",
+      "description": "Use only this camera. Default: all cameras combined."
+     }
+    }
+   }
+  },
+  {
+   "name": "zoom",
+   "tier": "I0",
+   "description": "Full-resolution image of a camera (pass cam alone for full view, e.g. cam='wrist'), or close-up crop around an object (id) or box in 0..1000. Does not move the robot.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "box": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "[x0, y0, x1, y1] in 0..1000 of cam."
+     },
+     "cam": {
+      "type": "string",
+      "description": "Camera name. Pass alone for full view, or with box/id."
+     }
+    }
+   }
+  },
+  {
+   "name": "locate",
+   "tier": "I0",
+   "description": "3D position(s) of pixel(s) in a camera image (0..1000). Pass (x, y) for one point or flat points=[x1, y1, x2, y2, ...] for up to 8 points at once (also returns 3D distances and midpoint). Returns 3D coords with error, object/table hit, surface facing, and marked crop. Does not move the robot.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "cam"
+    ],
+    "properties": {
+     "cam": {
+      "type": "string"
+     },
+     "x": {
+      "type": "number",
+      "description": "0..1000 from left."
+     },
+     "y": {
+      "type": "number",
+      "description": "0..1000 from top."
+     },
+     "points": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Flat list [x1, y1, x2, y2, ...] in 0..1000 (1 to 8 points)."
+     }
+    }
+   }
+  },
+  {
+   "name": "move_to",
+   "tier": "I0",
+   "description": "Move hand to xyz_cm and orientation (rpy_deg OR point_dir+close_dir; default keeps current orientation). Stops early on resistance. Fingers stay as they are.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "xyz_cm"
+    ],
+    "properties": {
+     "xyz_cm": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "rpy_deg": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "point_dir": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Finger-pointing direction [dx, dy, dz]."
+     },
+     "close_dir": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "description": "Fingertip closing axis [dx, dy, dz]."
+     },
+     "path": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "line",
+       "joint"
+      ],
+      "description": "auto (default), line (strict straight line), or joint."
+     },
+     "symmetric": {
+      "type": "boolean",
+      "description": "Test equivalent 180-deg parallel-jaw flip (default true with vectors)."
+     },
+     "arm": {
+      "$ref": "#/arm_param"
+     }
+    }
+   }
+  },
+  {
+   "name": "move_by",
+   "tier": "I0",
+   "description": "Relative move in table or hand frame. Default (compliant=false): rigid straight line, stops on resistance (closed hand can push). Set compliant=true when pulling/pushing/turning a constrained part (drawer, hinged door, lid, knob) so the hand follows the part's real straight or curved track to the distance or physical end-stop.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "delta_xyz_cm": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "delta_rpy_deg": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      }
+     },
+     "frame": {
+      "type": "string",
+      "enum": [
+       "table",
+       "hand"
+      ]
+     },
+     "compliant": {
+      "type": "boolean",
+      "description": "Default false. Set true for drawers, doors, knobs."
+     },
+     "arm": {
+      "$ref": "#/arm_both_param"
+     }
+    }
+   }
+  },
+  {
+   "name": "gripper",
+   "tier": "I0",
+   "description": "Open or close the fingers while keeping the hand still.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "open",
+       "close"
+      ]
+     },
+     "arm": {
+      "$ref": "#/arm_both_param"
+     }
+    }
+   }
+  },
+  {
+   "name": "home",
+   "tier": "I0",
+   "description": "Move the arm back to its start pose. Fingers and anything held stay as they are.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "arm": {
+      "$ref": "#/arm_both_param"
+     }
+    }
+   }
+  },
+  {
+   "name": "wait",
+   "tier": "I0",
+   "description": "Let time pass without moving the robot.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "seconds"
+    ],
+    "properties": {
+     "seconds": {
+      "type": "number",
+      "description": "Seconds in (0, 10]."
+     }
+    }
+   }
+  },
+  {
+   "name": "finish",
+   "tier": "I0",
+   "description": "End the episode. Call it in a turn of its own, after you have seen the result of your last action.",
+   "parameters": {
+    "type": "object",
+    "required": [
+     "summary"
+    ],
+    "properties": {
+     "summary": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ ]
+}

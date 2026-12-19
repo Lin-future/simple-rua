@@ -1,0 +1,28 @@
+# pip constraints for the simulator venv (LIBERO, LIBERO-PRO, LIBERO-Plus), Python 3.11.
+# Versions are those of the environment the reported evaluations ran in, unless noted.
+# mujoco 3.4+ changes LIBERO's settling, and LIBERO on robosuite 1.5 needs exactly these two:
+mujoco==3.3.0
+robosuite==1.5.2
+numpy==1.26.4
+gym==0.26.2
+bddl==3.6.0
+scipy==1.17.1
+h5py==3.16.0
+easydict==1.13
+cloudpickle==3.1.2
+imageio==2.38.1
+matplotlib==3.11.2
+opencv-python==4.11.0.86
+termcolor==3.3.0
+tqdm==4.70.1
+PyYAML==6.0.3
+huggingface_hub==0.36.2
+pillow==12.3.0
+numba==0.68.0
+llvmlite==0.50.0
+mink==0.0.5
+# torch is only used to read init-state files; the CPU build is enough (install.sh uses its index).
+torch==2.7.1
+# PyOpenGL: the version of the LIBERO-PRO environment we tested in; the evaluation environment had the
+# 4.0.0a7 pre-release (bindings only; no effect on what MuJoCo renders is expected, not re-tested).
+PyOpenGL==3.1.10

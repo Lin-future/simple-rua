@@ -1,0 +1,22 @@
+# Single node, 8 GPUs: 4 trainer ranks (GPUs 0-3) + 4 SGLang servers (GPUs 4-7) on the same host.
+#
+# Same algorithm and per-step batch as the release (16 groups x 8 episodes per step); only the rollout
+# throughput (fewer servers, fewer simulators, fewer episodes in flight) differs, so a step takes longer
+# and the episode mix per step can differ from the release run (scheduling, not the update rule).
+# Not run end to end. Needs a large host: the CPU AdamW state of the full model lives on this one node
+# (~420 GB for the fp32 master weights and moments) plus the 41 GiB per-layer embedding table.
+name: 1node_8gpu
+nodes: {train: 1, rollout: 1}
+env:
+  NNODES: 1
+  NPROC_PER_NODE: 4
+  ROLLOUT_PER_NODE: 4
+  TRANSPORT: shared_fs
+  SIM_WORKERS: 48           # release: 80 (A/B) / 96 (C) per rollout node x 2 nodes
+  CONCURRENCY: 96           # release: 224 (A/B) / 256 (C) over the fleet
+  TRAIN_SIM_WORKERS: 0      # no extra simulators next to the trainer on a shared host
+role_env:
+  train:
+    CUDA_VISIBLE_DEVICES: "0,1,2,3"
+  rollout:
+    CUDA_VISIBLE_DEVICES: "4,5,6,7"

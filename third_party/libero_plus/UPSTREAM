@@ -1,0 +1,22 @@
+# LIBERO-Plus (robustness benchmark over LIBERO). Not vendored and not pip-installed (its package
+# is also called `libero`): install/libero_plus/install.sh clones it into a folder that the
+# evaluation puts first on sys.path when, and only when, a *_plus task runs
+# (SIMPLE_RUA_LIBERO_PLUS_ROOT).
+name:        LIBERO-plus (setup.py name "libero", 0.1.0)
+repo:        https://github.com/sylvestf/LIBERO-plus
+commit:      4976dc30028e805ff8094b55501d532c48fec182  # main as of 2026-12-18
+license:     no LICENSE file in the code repo (checked at this commit); the assets dataset card
+             on Hugging Face says MIT. Treat the code's licence as unknown until the authors say.
+assets:      https://huggingface.co/datasets/Sylvest/LIBERO-plus
+             revision dd2bd61b7d9a6fef1abc52d606e983b41886a149, file assets.zip
+             size 6,395,849,578 bytes
+             sha256 96764a4bfbdaea98d4411598caeab235458318fe0f549611b93d1a323027b3cf
+             unzipped into <checkout>/libero/libero/ (gives libero/libero/assets/...)
+patches:     patches/patch_libero_plus_robosuite15.py (ours; it embeds rewritten excerpts of LIBERO-Plus's
+             own files, among them its image-corruption functions, which LIBERO-Plus took from the
+             ImageNet-C code of Hendrycks & Dietterich, Apache-2.0; see NOTICE)
+             Ports the checkout from robosuite 1.4 to robosuite 1.5.2 / PyTorch 2.7 and drops the
+             ImageMagick (wand) and scikit-image dependencies of the camera-noise perturbations
+             (re-written with OpenCV/SciPy). Nine files change; patches/patched_files.sha256 lists
+             their hashes after patching. These are the files the reported runs used, except for
+             the marker comment and the name of the root environment variable.
