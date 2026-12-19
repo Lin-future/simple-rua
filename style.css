@@ -217,6 +217,8 @@ th{font:500 13px var(--mono);color:var(--muted)}
 td:nth-child(n+3){font-family:var(--mono);font-size:14px;white-space:nowrap}
 .code{position:relative;background:var(--page);border:1px solid var(--rule);border-radius:8px}
 pre{margin:0;padding:16px 18px;overflow-x:auto;font:13px/1.6 var(--mono)}
+#bib{white-space:pre-wrap;font-size:12.5px}
+#bib .bl{display:block;padding-left:12ch;text-indent:-12ch}
 .copy{position:absolute;top:8px;right:8px;font:12px var(--mono);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:0 10px;min-height:32px;cursor:pointer}
 .foot{display:flex;justify-content:space-between;font:13px var(--mono);color:var(--muted);padding-block:104px 40px}
 

@@ -109,39 +109,88 @@
 
 <section class="col" id="how">
   <h2 class="rv">How it works</h2>
-  <p class="rv">Each turn: look through two cameras, think in plain text, call one of nine tools, read the robot's one-line reply. It learns this with <b>RUPO</b>, a short RL recipe run only in simulation.</p>
+  <p class="rv">Two pieces: <b>RU-Harness</b> lets a vision-language model act through nine tools, and <b>RUPO</b> teaches it to use them, in simulation only.</p>
+  <h3 class="sub rv">RU-Harness <small class="fullname">Robot-Use Harness</small></h3>
+  <p class="lp-deck rv">Tools report facts. The model decides.</p>
+  <div class="lp-core rv">
+    <div><b>Accurate information</b><span>measured, with ± error; never guessed</span></div>
+    <div><b>Reliable actions</b><span>IK and the robot’s own controller</span></div>
+    <div><b>Honest failure</b><span>fails fast, says why, status first</span></div>
+    <div class="rest"><b>The rest is learned</b><span>the plan, the checks, when to stop</span></div>
+  </div>
+  <p class="lp-why rv">Because it stays this small, one set of calls drives three different robots, and RUPO learns the strategy. It is one plain chat with standard tool calls: serve a model with SGLang or vLLM and it plugs in.</p>
 </section>
 
 <section class="wide">
-  <figure class="fig how rv" id="howFig">
-    <ol class="hwstages" id="hwStages"><li>Sees</li><li>Thinks</li><li>Calls one tool</li><li>Reads the reply</li><li>Carried out by</li></ol>
-    <div class="hwcard hwact">
-      <div class="hwtitle"><div class="hwhead"><b class="hwtn">Turn <span id="hwTn">2</span></b><span class="hwgoal" id="hwGoal"></span></div><span class="hwof">3 real turns of 84 from the uncut drawer run</span><div class="hwround" id="hwRound" role="tablist" aria-label="Turn"></div></div>
-      <div class="hwrow">
-        <div class="hwc" data-s="0"><div class="hwimg"><img id="hwImg" alt="The two camera views the model sees: the fixed camera on the left, the wrist camera on the right"></div><small id="hwSee">Two camera views and the instruction</small></div>
-        <i class="hwarr" data-s="1"></i>
-        <div class="hwc" data-s="1"><blockquote class="hwthink" id="hwThink"></blockquote><small>Qwen4-35B-A3B reasons in text</small></div>
-        <i class="hwarr" data-s="2"></i>
-        <div class="hwc" data-s="2"><code class="hwcall" id="hwCall"></code><div class="hwtools" id="hwTools"></div><small>One of nine general tools</small></div>
-        <i class="hwarr" data-s="3"></i>
-        <div class="hwc" data-s="3"><div class="hwreply" id="hwReply"></div><small>One sentence back: what really happened</small></div>
-        <i class="hwarr" data-s="4"></i>
-        <div class="hwc" data-s="4"><ul class="hwbots" id="hwBots"></ul><small>Inverse kinematics and the robot's own controller</small></div>
+  <figure class="fig lp rv" id="howFig">
+    <div class="fighead"><span><b>RU-Harness</b> · one episode, one chat</span><span class="lp-lg"><i class="kmin"></i>minimal<i class="kllm"></i>LLM-native</span></div>
+    <p class="rp-sub lp-sub"></p>
+    <p class="rp-add lp-add"></p>
+    <div class="lp-main">
+      <div class="lp-col lp-chat">
+        <div class="lp-colh">the chat <small id="lpChatNote">append-only: nothing is edited</small></div>
+        <ol class="lp-msgs">
+          <li class="lp-m" data-tip="The system prompt is the frozen tool contract: lengths in cm, angles in degrees, image points on a 0–1000 grid, what each receipt code means, and four rules. Nothing in it is task-specific."><span class="lp-role"><b>system</b></span><span class="lp-body">the contract: units · receipt codes · 4 rules</span></li>
+          <li class="lp-m" data-tip="The opening message: the task, a note on the robot and its cameras, the start pose, one raw view per camera, and one perceive run automatically."><span class="lp-role"><b>user</b></span><span class="lp-body">task · robot · cameras · start pose · perceive <img src="media/turns/t000.jpg" alt="The two opening camera views"></span></li>
+          <li class="lp-m dim" data-tip="Turn 1, verbatim: about 7K tokens of thinking, then a look. The receipt: DONE box in agentview, crop box [192, 152, 548, 627] of 0..1000. Looks do not move the robot."><span class="lp-role">turn 1</span><span class="lp-body"><span class="lp-th" style="--w:79px"><i></i></span><code>zoom(cam="agentview", box=[200, 280, 540, 500])</code><span class="rc">DONE …</span></span></li>
+          <li class="lp-m dim" data-tip="Turn 2, verbatim: it points at the handle in the image and gets its 3D position with an error estimate: DONE agentview (359, 442) by depth. point=(43.4, 24.1, 3.1) ±0.6 cm | on #2 object (0.68) | surface faces heading 160 deg."><span class="lp-role">turn 2</span><span class="lp-body"><span class="lp-th" style="--w:31px"><i></i></span><code>locate(cam="agentview", x=359, y=442)</code><span class="rc">DONE … point=(43.4, 24.1, 3.1) ±0.6 cm …</span></span></li>
+          <li class="lp-m" id="lpT3a" data-tip="Turn 3, verbatim: the model thinks in plain text (2.3K tokens), then makes one standard tool call with JSON arguments. Thinking stays in the chat as it was written."><span class="lp-role"><b>assistant</b><br>turn 3</span><span class="lp-body"><span class="lp-th" style="--w:50px"><i></i>thinks 2.3K tokens</span><code class="ty" id="lpCall">{"name": "move_to", "arguments": {"xyz_cm": [39.5, 24.1, 4.5], "rpy_deg": [0, 0, 0]}}</code></span></li>
+          <li class="lp-m" id="lpT3b" data-tip="The receipt is one line: the status first, then what really happened, measured (13.9 of 13.8 cm), not what was asked for."><span class="lp-role"><b>tool</b></span><span class="lp-body"><span class="rc ty" id="lpRc"><span class="st">DONE</span>moved 13.9 of 13.8 cm and turned 1 of 1 deg in a straight line.</span></span></li>
+          <li class="lp-m" id="lpT3c" data-tip="Tool messages carry text only. The turn's pictures follow in one user message, a format standard chat templates accept."><span class="lp-role"><b>user</b></span><span class="lp-body">Attached image(s) from tool result: <img src="media/turns/t003.jpg" alt="Both camera views after the move"></span></li>
+          <li class="lp-m gap" data-tip="80 more turns of the same shape: each one a reply and its results, appended."><span class="lp-role">turns 4–83</span><span class="lp-body">80 more turns, same shape</span></li>
+          <li class="lp-m" id="lpT84a" data-tip="Only the model ends the episode: finish, in a turn of its own, after it has seen the result of its last action."><span class="lp-role"><b>assistant</b><br>turn 84</span><span class="lp-body"><span class="lp-th" style="--w:26px"><i></i></span><code>finish(summary="Opened the bottom drawer by pinching …")</code></span></li>
+          <li class="lp-m" id="lpT84b" data-tip="The last receipt. Budgets are never shown to the model; a reply with no tool call is allowed once, to plan."><span class="lp-role"><b>tool</b></span><span class="lp-body"><span class="rc"><span class="st">DONE</span>the episode ends.</span></span></li>
+        </ol>
+        <div class="lp-judge" id="lpJudge" data-tip="In simulation, after the end, the judge checks the scene: the hand lets go, 10 still steps pass, and the goal must still hold. The result is used for the reward only and never enters the chat."><b>judge</b><span>in simulation, after the end: let go, 10 still steps, goal must hold → reward only</span></div>
       </div>
-      <div class="hwloop" id="hwLoop"><span>next turn</span></div>
+      <div class="lp-ar a1" aria-hidden="true"><div class="lp-a r" id="lpA1"><span>tool calls</span><small>JSON</small><i></i></div><div class="lp-a l" id="lpA4"><span>receipts</span><small>+ images</small><i></i></div></div>
+      <div class="lp-right">
+        <div class="lp-col lp-srv">
+          <div class="lp-colh">tool server <small>frozen contract</small></div>
+          <ol class="lp-steps">
+            <li data-n="1" id="lpS1" data-tip="Arguments arrive as text, so they are read by their schema type: '3', '#3' and 3.0 are the integer 3; '[1, 2, 3]', '1, 2, 3' and '(1, 2, 3)' are the same list; enum values match in any case."><span><b>parse, leniently</b><code>'[1, 2, 3]'</code> <code>'1, 2, 3'</code> <code>'#3'</code></span></li>
+            <li data-n="2" id="lpS2" data-tip="Then strictly: an unknown tool, an unknown or missing argument, a wrong length, an id never issued, a camera the robot does not have. BAD_ARGS names the argument and lists the valid choices; it never guesses, and the robot does not move."><span><b>check, strictly</b>a wrong call gets BAD_ARGS with the fix</span></li>
+            <li data-n="3" id="lpS3" data-tip="Looks (perceive, locate, zoom) do not move the robot: call any number. At most one move or grip runs per turn; later ones get NOT_RUN. finish runs only alone."><span><b>one action a turn</b>looks are free; finish goes alone</span></li>
+          </ol>
+          <div class="lp-codes" id="lpCodes" data-tip="DONE completed · BLOCKED resistance stopped it early · STOPPED joint or elbow limit · SLIPPED grip lost · IK_FAIL unreachable, the hand did not move · NOT_FOUND · BAD_ARGS · NOT_RUN · STEP_BUDGET"><i class="ok">DONE</i><i>BLOCKED</i><i>STOPPED</i><i>SLIPPED</i><i>IK_FAIL</i><i>NOT_FOUND</i><i>BAD_ARGS</i><i>NOT_RUN</i><i>STEP_BUDGET</i></div>
+        </div>
+        <div class="lp-v" aria-hidden="true"><div class="lp-va d" id="lpA2"><i></i><span>one action<small>hand pose</small></span></div><div class="lp-va u" id="lpA3"><i></i><span>what happened<small>measured</small></span></div></div>
+        <div class="lp-col lp-bot">
+          <div class="lp-colh">robot <small>sim or real</small></div>
+          <ul class="lp-bots">
+            <li><img src="media/clips/libero_goal_win_1.jpg" alt=""><span>Franka arm<br><small>LIBERO</small></span></li>
+            <li><img src="media/clips/robotwin_win_2.jpg" alt=""><span>Two arms<br><small>RoboTwin 2.0</small></span></li>
+            <li class="this"><img src="media/wall/real_drawer.jpg" alt=""><span>Unitree G1-D<br><small>real, this run</small></span></li>
+          </ul>
+          <p class="lp-note" id="lpIK" data-tip="The tool server turns a hand pose into joint targets with inverse kinematics, and the robot's own controller moves. The same call works on a Franka arm, a two-arm robot and a real G1-D."><b>IK + the robot's own controller</b> carry out the move.</p>
+          <p class="lp-note" data-tip="Looks use only what a real robot has: camera images, depth, calibration and its own joint readings. Objects come from SAM 3 run on the images.">Looks use only what a real robot has: cameras, depth, its own joints.</p>
+          <p class="lp-note" id="lpLock" data-tip="In simulation, a runtime guard raises an error if any tool reads object poses or the success check while it runs."><svg class="lki" viewBox="0 0 12 14" aria-hidden="true"><path d="M3.2 6.2V4.3a2.8 2.8 0 0 1 5.6 0v1.9"/><rect x="1.4" y="6.2" width="9.2" height="6.8" rx="1.6"/></svg>Simulator truth is <b>locked</b> while tools run.</p>
+        </div>
+      </div>
     </div>
-    <div class="hwctl"><button class="btn" id="hwPlay">Pause</button></div>
-    <figcaption>Thinking, calls and replies verbatim. Click a turn to jump to it.</figcaption>
+    <div class="rp-key lp-key"><span class="look">sees</span><span class="think">thinks</span><span class="act">tool call</span><span class="pre">sent again: prefix cache</span><span class="new">new this turn</span></div>
+    <div class="rp-ctl"><button class="hplay" id="hwPlay" type="button">Pause</button><div class="rp-track" tabindex="0" role="slider" aria-label="Scrub through one turn of the RU-Harness loop" aria-valuemin="0"></div></div>
+    <div class="rp-obj lp-obj">
+      <span class="rp-eq"><i tabindex="0" data-hl="append" data-tip="One append-only message list is the whole episode. Nothing is edited, trimmed or reordered, so each request repeats the last one exactly and adds to it: the server can reuse its prefix cache, and RL trains on the exact tokens that were served.">chat</i> <span class="op">←</span> chat <span class="op">+</span> <i tabindex="0" data-hl="call" data-tip="One standard chat-completions request per turn, with the nine tool schemas. The reply is kept verbatim, thinking included. No helper models, no repair calls, no hidden prompts.">llm(chat, tools)</i> <span class="op">+</span> <i tabindex="0" data-hl="reply" data-tip="Every call returns one line of facts: a status, then measurements with error estimates. At most one call per turn moves the robot.">receipts(≤ 1 action)</i></span>
+      <span class="rp-kl" tabindex="0" data-hl="end" data-tip="The episode ends when the model calls finish, or when a budget runs out. No tool says whether the task is done: the model judges.">until finish</span>
+    </div>
+    <div class="lp-foot">
+      <div class="hwzero"><span data-tip="perceive, locate, zoom · move_to, move_by, home, wait · gripper · finish. On two-arm robots the same calls take arm = left, right or both.">9 tools</span><span data-tip="Looks are free; at most one move or grip per turn, so every action's result is seen before the next one.">≤ 1 action a turn</span><span data-tip="No hidden prompts, no repair calls, no continuations, no helper models: the chat is everything the model saw.">0 hidden calls</span><span data-tip="Tools never read object poses or the success check; in simulation a runtime guard enforces it.">0 simulator truth</span></div>
+      <p class="lp-api" data-tip="A server that speaks the OpenAI chat-completions API with tool calls, such as SGLang or vLLM. The client also sends their sampling and thinking switches and asks for token ids. Set --llm-url and --model, and SIMPLE_RUA_LLM_API_KEY if the server needs a key."><code>simple-rua run --llm-url … --model …</code><span>OpenAI-compatible: SGLang, vLLM</span></p>
+    </div>
+    <div class="rp-tip" role="tooltip"></div>
+    <figcaption>Schematic of one turn. Chat rows are verbatim from the uncut drawer run on the real G1-D; in simulation, a judge scores the scene after the end. Hover anything for details.</figcaption>
   </figure>
 </section>
 
 <section class="col">
-  <h3 class="sub rv">Learning by practice: RUPO</h3>
+  <h3 class="sub rv">RUPO <small class="fullname">Robot-Use Policy Optimization</small></h3>
+  <p class="lp-deck rv">Wins must hold. Shorter wins score higher.</p>
 </section>
 
 <section class="wide">
   <figure class="fig rupo rv" id="rupoFig">
-    <div class="fighead"><span>Learning: <b>RUPO</b>, Robot-Use Policy Optimization · one RL step on one scene</span><span class="rp-lg"><i></i>shortens thinking<i class="g"></i>checks its work</span></div>
+    <div class="fighead"><span><b>RUPO</b> · one RL step, one scene</span><span class="rp-lg"><i></i>shortens thinking<i class="g"></i>checks its work</span></div>
     <p class="rp-sub"></p>
     <p class="rp-add"></p>
     <div class="rp-svg"></div>
@@ -200,7 +249,7 @@
 </section>
 
 <section class="wide harness">
-  <figure class="fig toolsfig rv"><div class="fighead"><span>The nine tools: one call in, one sentence back</span><span class="tkey"><i class="look">look</i><i class="act">move &amp; grip</i><i class="end">stop</i></span></div>
+  <figure class="fig toolsfig rv"><div class="fighead"><span>Nine tools · one call in, one line back</span><span class="tkey"><i class="look">look</i><i class="act">move &amp; grip</i><i class="end">stop</i></span></div>
   <div class="tgrid" id="tools"></div>
   <div class="tshow" id="tShow" aria-live="polite"><span class="tsk">call</span><code class="c"></code><span class="tsk">back</span><code class="r"></code><small class="src"></small></div>
   <div class="tfail"><span class="tfl">When an action fails, the reply says how, and the model adjusts</span>
@@ -315,12 +364,12 @@
 
 <section class="col" id="cite">
   <h2 class="rv">Cite</h2>
-  <div class="code rv"><button class="copy" data-for="bib">Copy</button><pre id="bib"><code>@misc{li2026simplerua,
-  title  = {{Simple-RUA}: Efficiently Adapting Generalist Models for Robot-Use via {RL}},
-  author = {Li, Yuhuai and Li, Mingxiao and Li, Haoyuan and Huang, Wei and Lin, Jiehong and Wei, Yuxi and Qi, Xiaojuan},
-  year   = {2026},
-  url    = {https://lin-future.github.io/simple-rua}
-}</code></pre></div>
+  <div class="code rv"><button class="copy" data-for="bib">Copy</button><pre id="bib"><code><span class="bl">@misc{li2026simplerua,
+</span><span class="bl">  title  = {{Simple-RUA}: Efficiently Adapting Generalist Models for Robot-Use via {RL}},
+</span><span class="bl">  author = {Li, Yuhuai and Li, Mingxiao and Li, Haoyuan and Huang, Wei and Lin, Jiehong and Wei, Yuxi and Qi, Xiaojuan},
+</span><span class="bl">  year   = {2026},
+</span><span class="bl">  url    = {https://lin-future.github.io/simple-rua}
+</span><span class="bl">}</span></code></pre></div>
 </section>
 
 <footer class="wide foot"><span>Simple-RUA</span><span>2026</span></footer>
