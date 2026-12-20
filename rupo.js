@@ -115,7 +115,8 @@
 
   const wrap = fig.querySelector('.rp-svg'), sub = fig.querySelector('.rp-sub'), tip = fig.querySelector('.rp-tip');
   const track = fig.querySelector('.rp-track'), btn = document.getElementById('rpPlay');
-  track.innerHTML = PH.map(([key, lab, a, b], k) => `<span class="rp-seg${LV[key] ? ` lv ${key}` : ''}" style="flex:${(b - a).toFixed(2)}"><b><i>${LV[key] ? { tj: 'traj', tu: 'turn', tk: 'token' }[key] : k + 1}</i><em>${lab}</em></b></span>`).join('') + `<span class="rp-seg rest" style="flex:${HOLD}"></span><i class="rp-hd"></i>`;
+  const segEnd = k => k === PH.length - 1 ? T : PH[k][3];
+  track.innerHTML = PH.map(([key, lab, a], k) => `<span class="rp-seg${LV[key] ? ` lv ${key}` : ''}" style="flex:${(segEnd(k) - a).toFixed(2)} 1 0px"><b><i>${LV[key] ? { tj: 'traj', tu: 'turn', tk: 'token' }[key] : k + 1}</i><em>${lab}</em></b></span>`).join('') + `<i class="rp-hd"></i>`;
   const head = track.querySelector('.rp-hd'), segs = [...track.querySelectorAll('.rp-seg')];
   // the granularity ladder: the same try as one piece, cut into turns, cut into tokens; the current level lights
   const lad = fig.querySelector('.rp-lad');
@@ -548,7 +549,7 @@
     svg.classList.toggle('lg', x >= u0 + 1.9);
     svg.classList.toggle('flow', x >= u0 && x < u0 + 1.6);
     svg.classList.toggle('lp', x >= u0 + 2.6);
-    head.style.left = (x / T * 100) + '%';
+    { const el = segs[k]; head.style.left = (el.offsetLeft + el.offsetWidth * cl((x - ph[2]) / (segEnd(k) - ph[2]))).toFixed(1) + 'px'; }
     track.setAttribute('aria-valuenow', x.toFixed(1));
   };
 
@@ -566,7 +567,11 @@
   const setPlay = p => { playing = p; btn.textContent = p ? 'Pause' : 'Play'; if (p) run(); else stop(); };
 
   // scrubber: click or drag to seek, arrows step, space plays
-  const at = e => { const b = track.getBoundingClientRect(); return (e.clientX - b.left) / b.width * T; };
+  const at = e => {
+    const px = e.clientX - track.getBoundingClientRect().left;
+    let k = segs.findIndex(el => px < el.offsetLeft + el.offsetWidth + 1.5); if (k < 0) k = segs.length - 1;
+    const el = segs[k], a = PH[k][2]; return a + (segEnd(k) - a) * cl((px - el.offsetLeft) / el.offsetWidth);
+  };
   let drag = false;
   track.addEventListener('pointerdown', e => { drag = true; track.setPointerCapture(e.pointerId); stop(); seek(at(e)); });
   track.addEventListener('pointermove', e => { if (drag) seek(at(e)); });
