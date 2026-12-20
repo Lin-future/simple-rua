@@ -95,16 +95,16 @@ Two pieces: **RU-Harness** lets a vision-language model act through nine tools, 
 
 Because it stays this small, one set of calls drives three different robots, and RUPO learns the strategy. Positions are in centimeters, degrees and image points; there are no joint angles, robot-specific code, skills or task rules, and no tool says whether the task is done.
 
-| Look | Move | Grip | Stop |
-|---|---|---|---|
-| `perceive` · `locate` · `zoom` | `move_to` · `move_by` · `home` · `wait` | `gripper` | `finish` |
+| Observe | Act | Stop |
+|---|---|---|
+| `perceive` · `locate` · `zoom` | `move_to` · `move_by` · `home` · `wait` · `gripper` | `finish` |
 
 **Made for how LLMs call tools.** One plain chat with standard tool calls: serve a model with SGLang or vLLM and it plugs in.
 
 - **One plain chat.** An episode is one standard chat-completions conversation with the nine tool schemas. There are no helper models, repair calls or hidden prompts: `transcript.json` is everything the model saw.
 - **Append-only.** Nothing is edited, trimmed or reordered, and the model's thinking stays where it was written. Each request repeats the last one exactly and adds to it, so the server can reuse its prefix cache and RL trains on the exact tokens that were served.
 - **Lenient in, strict out.** Arguments are read by type: `[1, 2, 3]`, `"[1, 2, 3]"` and `"1, 2, 3"` are the same list. A wrong call gets `BAD_ARGS`, which names the argument and the valid choices, and the robot does not move.
-- **One action a turn.** Looks are free; at most one move or grip runs per turn, so the model sees the result of every action before the next one. `finish` goes in a turn of its own.
+- **One action a turn.** Observe calls are free; at most one Act call runs per turn, so the model sees the result of every action before the next one. `finish` goes in a turn of its own.
 - **Facts back, status first.** Every reply starts with a status (`DONE`, `BLOCKED`, `STOPPED`, `SLIPPED`, `IK_FAIL`, ...) and gives measured values with error estimates. Tool messages are text; the turn's images follow in one user message.
 - **Honest by construction.** Tools see only what a real robot has: cameras, depth and its own joints. In simulation, a runtime guard raises an error if a tool reads object poses or the success check, and the judge runs only after the episode ends.
 
@@ -116,7 +116,7 @@ for turn in range(max_turns):
     chat.append(reply)                             # verbatim, thinking included
     if not reply.tool_calls:                       # allowed once, to plan
         chat.append(user("No action was taken.")); continue
-    receipts = server.run_turn(reply.tool_calls)   # looks: any number; actions: at most one
+    receipts = server.run_turn(reply.tool_calls)   # observe: any number; act: at most one
     chat += tool_messages(receipts) + [user(images)]
     if server.done: break                          # finish, or a budget ran out
 reward = judge(scene)                              # simulation only; never enters the chat
