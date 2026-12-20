@@ -145,3 +145,4 @@
   .lp-ar.a1{gap:24px}.lp-ar.a1 .lp-a{width:104px}
 }
 @media(prefers-reduced-motion:reduce){.lp-m,.lp-judge,.lp-col,.lp-steps li{transition:none}}
+.lp-body code.fin{background:var(--end);color:var(--end-ink)}

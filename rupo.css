@@ -5,15 +5,16 @@
 .rp-sub b{color:var(--ink);font-weight:600}
 .rp-sub b.p{color:#4d7a1c}
 .rp-add{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:29px;margin:0 0 6px 32px}
-.rp-add i{font:500 12px var(--mono);font-style:normal;padding:3px 10px;border-radius:999px;border:1px solid var(--ink);background:var(--page);color:var(--ink);animation:rpIn .35s var(--ease) both}
-.rp-add i:nth-of-type(2){animation-delay:.08s}.rp-add i:nth-of-type(3){animation-delay:.16s}.rp-add i:nth-of-type(4){animation-delay:.24s}
+.rp-add i{font:500 12px var(--mono);font-style:normal;padding:3px 10px;border-radius:999px;border:1px solid var(--ink);background:var(--page);color:var(--ink);opacity:0;transform:translateY(3px);transition:opacity .3s,transform .3s var(--ease),box-shadow .3s}
+.rp-add i.on{opacity:.62;transform:none}.rp-add i.cur{opacity:1}
+.rp-add i[data-tip]{cursor:help}
 .rp-add i.cut{background:var(--best);border-color:#000;color:#1d1b18;box-shadow:2px 2px 0 #000}
 .rp-add i.cut::before{content:"↓ ";font-weight:700}
 .rp-lg{display:inline-flex;align-items:center;gap:6px;font:12px var(--mono);color:var(--muted)}
 .rp-lg i{width:18px;height:11px;border-radius:999px;background:var(--best);border:1px solid #000;box-shadow:1.5px 1.5px 0 #000}
-.cmp .rp-A.cmp{font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
-.cmp .rp-row:not(.cmpr){opacity:.28}
-.cmp .rp-row.cmpr .rp-note{font-size:11px;font-weight:600}
+.cmp .rp-row.fx .rp-A{font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+.fo .rp-row:not(.fx){opacity:.26}
+.fo .rp-row.fx .rp-note{font-weight:700}
 @keyframes rpIn{from{opacity:0;transform:translateY(3px)}}
 .rp-pn{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:1px;border-radius:50%;background:var(--best);color:#1d1b18;font:600 12px var(--mono)}
 .rp-svg{position:relative;width:100%}
@@ -60,8 +61,8 @@
 .rp-mk.p{fill:#4d7a1c}.rp-mk.n{fill:#b4483a}.rp-mk.h{fill-opacity:.5}
 .rp-bl2{fill:none;stroke:#b4483a;stroke-width:1.1;stroke-dasharray:2.5 2}
 .rp-half{font-size:10px;font-weight:600;fill:#b4483a}
-.rp-bl2,.rp-half,.rp-note,.rp-alp{opacity:0;transition:opacity .4s}
-.rp-row.sN .rp-bl2,.rp-row.sN .rp-half,.rp-row.sN .rp-note,.rp-row.oot.done .rp-note,.cap .rp-alp{opacity:1}
+.rp-bl2,.rp-half,.rp-note{opacity:0;transition:opacity .4s}
+.rp-bl2.on,.rp-half.on,.rp-note.on{opacity:1}
 .rp-note,.rp-alp{font-size:9.5px;fill:#b4483a}
 .rp-note.g{fill:#4d7a1c}
 .rp-end{font-size:13px;font-weight:700;opacity:0;transition:opacity .25s}
@@ -140,9 +141,167 @@
 .rp-dots rect{fill:#8d877b;opacity:0;transition:opacity .12s}
 .rp-row.ck .rp-dots rect.on{opacity:1}
 .rp-row.ff.ck .rp-dots rect.on{fill:#b4483a}
-.ffs .rp-row:not(.ff){opacity:.28}
-.ffs .rp-row.ff .rp-band{fill:rgba(180,72,58,.16)}
-.ffn .rp-row.ff .rp-note{opacity:1}
-.ffs .rp-row.ff .rp-note{font-weight:700}
-.ffs .rp-row.ff .rp-end{font-size:16px}
 .rp-foot .hwsteps div+div{min-width:max-content}
+
+/* ---------- three levels of credit: trajectory (yellow), turn (violet), token (teal) ----------
+   each stage frames the unit it credits: the whole try, then each turn, then each token */
+.rupo{--tjc:#f6b27e;--tuc:#d9cdf7;--tkc:#bfe5df;--tjs:light-dark(#c8651f,#f0a36a);--tus:light-dark(#7a5fd0,#b9a6f2);--tks:light-dark(#2b8c82,#7fd0c6)}
+.rp-lvb{flex:none;display:inline-flex;align-items:center;height:24px;padding:0 11px;border-radius:999px;font:600 12.5px var(--mono);border:1px solid #000;box-shadow:2px 2px 0 #000;color:#1d1b18}
+.rp-lvb.tj{background:var(--tjc)}.rp-lvb.tu{background:var(--tuc)}.rp-lvb.tk{background:var(--tkc)}
+.rp-lvb.nb{background:var(--page);color:var(--muted);border-color:var(--rule);box-shadow:none;font-weight:500}
+.rp-add i.tj,.rp-add i.tu,.rp-add i.tk{border-color:#000;color:#1d1b18}
+.rp-add i.tj{background:var(--tjc)}.rp-add i.tu{background:var(--tuc)}.rp-add i.tk{background:var(--tkc)}
+.rp-add i.cur.tj,.rp-add i.cur.tu,.rp-add i.cur.tk{box-shadow:2px 2px 0 #000}
+.rp-add i.nb{color:var(--muted)}
+.rp-lg i.tj{background:var(--tjc)}.rp-lg i.tu{background:var(--tuc);margin-left:12px}.rp-lg i.tk{background:var(--tkc);margin-left:12px}
+.rp-lg i{transition:transform .3s var(--ease)}
+.rupo[data-ph=tj] .rp-lg i.tj,.rupo[data-ph=tu] .rp-lg i.tu,.rupo[data-ph=tk] .rp-lg i.tk{transform:scale(1.25)}
+/* scrubber: the three credit stages carry their colour all the time */
+.rp-seg.lv{box-shadow:inset 0 -4px 0 var(--lc)}
+.rp-seg.tj{--lc:var(--tjc)}.rp-seg.tu{--lc:var(--tuc)}.rp-seg.tk{--lc:var(--tkc)}
+.rp-seg.lv.on{background:var(--lc);box-shadow:none}
+.rp-seg b{font-weight:500}.rp-seg.lv b{font-weight:600}
+/* ① trajectory: each whole try is framed */
+.rp-band{stroke:transparent;stroke-width:1.8;transition:fill .5s,stroke .4s,opacity .5s}
+.rp-sv[data-ph=tj] .rp-band{stroke:var(--tjs)}
+.rp-brk{transition:opacity .4s,stroke .3s,stroke-width .3s}
+.gw .rp-brk{stroke:var(--tjs);stroke-width:2.6}
+.pgb .rp-bk.b3 .rp-sc{stroke:var(--tjs);stroke-width:2;stroke-opacity:1;stroke-dasharray:none}
+.pgb .rp-bk.b3 .rp-bl{fill:var(--ink);font-weight:600}
+/* ② turn: each turn is framed and tinted by its own credit */
+.rp-ts{fill:transparent;stroke:transparent;stroke-width:1.4;transition:fill .45s,stroke .4s,opacity .4s}
+.rp-sv[data-ph=tu] .rp-ts{stroke:var(--tus)}
+.rp-sv[data-ph=tu] .rp-band,.rp-sv[data-ph=tk] .rp-band,.rp-sv[data-ph=update] .rp-band{opacity:.38}
+.rp-sv[data-ph=tk] .rp-ts,.rp-sv[data-ph=update] .rp-ts{opacity:.55}
+/* ③ token: tool-call tokens grow and are framed, labelled ×3 */
+.rp-sv[data-ph=tk] .rp-u.act{stroke:var(--tks);stroke-width:1.4}
+.rp-x3{font-size:9.5px;font-weight:700;fill:var(--tks);opacity:0;transition:opacity .4s}
+.w3 .rp-x3{opacity:1}
+.rp-note.ffn{font-weight:600}
+.rp-A.a2{font-weight:700}
+@media(max-width:640px){.rp-lvb{height:22px;padding:0 9px;font-size:11.5px}}
+.rp-seg.on:not(.lv){background:var(--inner);border-color:var(--ink);color:var(--ink)}
+/* ---------- one caption at a time; the view zooms from tries to turns to tokens ---------- */
+.rp-sub{margin:4px 0 12px}
+.rp-cp{animation:rpIn .45s var(--ease) both}
+.rp-lvb[data-tip]{cursor:help}
+.rp-rv{transition:opacity .45s}
+.zm .rp-rv{opacity:0;pointer-events:none}
+.rp-row.gone{opacity:.12}
+/* ① if no try wins: how far each failure got */
+.rp-pg{fill:var(--tjs);transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);transition:transform .9s var(--ease)}
+.rp-row.wif .rp-pg{transform:none}
+.rp-note.pgn{fill:var(--tjs);font-weight:600}
+.rp-R.pgv,.rp-A.pgv{font-weight:700}.rp-R.pgv{fill:var(--tjs)}
+/* zoom frame */
+.rp-zf{fill:none;stroke-width:2.4;pointer-events:none}
+.rp-zf.tu{stroke:var(--tus)}.rp-zf.tk{stroke:var(--tks)}
+.rp-zp{opacity:0;pointer-events:none;transition:opacity .45s}
+.zt .rp-zp.tp,.zk .rp-zp.kp{opacity:1;pointer-events:auto}
+.rp-zbg{fill:light-dark(#fffdf7,#1f1d19);stroke:var(--rule)}
+.rp-zti{font:15px var(--serif);fill:var(--ink)}.nr .rp-zti{font-size:12.5px}
+.rp-zwl{font:600 11.5px var(--mono)}.rp-zwl.ok{fill:#4d7a1c}.rp-zwl.x{fill:#b4483a}
+.rp-zsm{font:10px var(--mono);fill:var(--muted)}
+.rp-zA{font:600 13px var(--mono)}.rp-zA.p{fill:#4d7a1c}.rp-zA.n{fill:#b4483a}
+.rp-zbase{stroke:var(--faint);stroke-width:1;stroke-dasharray:3 3}
+/* ② turn view */
+.rp-zl{font:10.5px var(--mono);fill:var(--muted)}.nr .rp-zl{font-size:9px}
+.rp-zt{fill:var(--page);stroke:var(--tus);stroke-width:1.8}
+.rp-zturn{transition:opacity .4s}
+.rp-zb{transform-box:fill-box;transform:scaleY(0);transition:transform .6s var(--ease)}
+.rp-zb.p{fill:#4d7a1c;transform-origin:50% 100%}.rp-zb.n{fill:#b4483a;transform-origin:50% 0}
+.rp-zb.on{transform:none}
+.rp-zv{font:600 11px var(--mono);opacity:0;transition:opacity .3s}.nr .rp-zv{font-size:9.5px}
+.rp-zv.on{opacity:1}.rp-zv.p{fill:#4d7a1c}.rp-zv.n{fill:#b4483a}
+.rp-zbl{fill:none;stroke:#b4483a;stroke-width:1.2;stroke-dasharray:3 2;opacity:0;transition:opacity .4s}
+.rp-zh{font:700 11px var(--mono);fill:#b4483a;opacity:0;transition:opacity .4s}
+.rp-zbl.on,.rp-zh.on{opacity:1}
+.zb2 .rp-zturn:not(.h-bl),.zb3 .rp-zturn:not(.h-ff){opacity:.25}
+.zh .win .rp-zturn:not(.h-neg),.zh .fail .rp-zturn:not(.h-pos){opacity:.25}
+.zh .win .rp-zturn.h-neg .rp-zt,.zh .fail .rp-zturn.h-pos .rp-zt{stroke-width:3.2}
+/* ③ token view */
+.rp-tkb{stroke:var(--tks);stroke-width:1.4}
+.rp-tkb.look{fill:var(--look)}.rp-tkb.think{fill:var(--think)}.rp-tkb.act{fill:var(--act)}
+.rp-tkb.more{stroke-dasharray:3 2}
+.rp-tkt{font:11px var(--mono)}.nr .rp-tkt{font-size:9px}
+.rp-tkt.look,.rp-tg.look{fill:var(--look-ink)}.rp-tkt.think,.rp-tg.think{fill:var(--think-ink)}.rp-tkt.act,.rp-tg.act{fill:var(--act-ink)}
+.rp-tb{stroke:#000;stroke-opacity:.35;stroke-width:.8;transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(var(--s0));transition:transform .9s var(--ease)}
+.rp-tb.think{fill:var(--think)}.rp-tb.act{fill:var(--act)}
+.zk2 .rp-tb{transform:none}
+.rp-tg{font:600 11px var(--mono)}.nr .rp-tg{font-size:9.5px}
+.rp-tw{font:700 12.5px var(--mono);fill:var(--ink);transition:opacity .4s}
+.rp-tw.w1{opacity:0}.zk2 .rp-tw.w1{opacity:1}.zk2 .rp-tw.w0{opacity:0}
+.rp-tw.act{fill:var(--tks);font-size:15px}
+.rp-tn{font:10.5px var(--mono);fill:var(--muted);opacity:0;transition:opacity .4s}.nr .rp-tn{font-size:9px}
+.zk2 .rp-tn{opacity:1}
+.rp-key .tc::before{border:0;border-radius:1px;width:6px;height:11px;background:linear-gradient(#4d7a1c 50%,#b4483a 50%)}
+@media(prefers-reduced-motion:reduce){.rp-zb,.rp-tb,.rp-pg{transition:none!important}}
+/* granularity ladder: one piece → turns → tokens */
+.rp-lad{display:inline-flex;align-items:center;gap:8px;font:12px var(--mono);color:var(--muted)}
+.rp-lad .lv{display:inline-flex;align-items:center;gap:6px;opacity:.38;transition:opacity .35s,transform .35s var(--ease);transform-origin:left center}
+.rp-lad svg{display:block;overflow:visible}
+.rp-lad rect{stroke:#000;stroke-width:.8}
+.rp-lad .tj rect{fill:var(--tjc)}.rp-lad .tu rect{fill:var(--tuc)}.rp-lad .tk rect{fill:var(--tkc)}
+.rp-lad b{font-weight:500}
+.rp-lad .ar{font-style:normal;color:var(--faint);font-size:15px}
+.rupo[data-ph=tu] .rp-lad .tj,.rupo[data-ph=tk] .rp-lad .tj,.rupo[data-ph=tk] .rp-lad .tu,.rupo[data-ph=update] .rp-lad .lv{opacity:.7}
+.rupo[data-ph=tj] .rp-lad .tj,.rupo[data-ph=tu] .rp-lad .tu,.rupo[data-ph=tk] .rp-lad .tk{opacity:1;transform:scale(1.14)}
+.rupo[data-ph=tj] .rp-lad .tj b,.rupo[data-ph=tu] .rp-lad .tu b,.rupo[data-ph=tk] .rp-lad .tk b{font-weight:700;color:var(--ink)}
+.rupo[data-ph=tj] .rp-lad .tj rect{stroke:var(--tjs);stroke-width:1.6}.rupo[data-ph=tu] .rp-lad .tu rect{stroke:var(--tus);stroke-width:1.6}.rupo[data-ph=tk] .rp-lad .tk rect{stroke:var(--tks);stroke-width:1.6}
+@media(max-width:640px){.rp-lad{gap:5px;font-size:10.5px}.rp-lad svg{width:40px;height:9px}.rp-lad .lv{gap:4px}}
+.rp-tb.think{fill:light-dark(var(--think),#7d9440)}.rp-tb.act{fill:light-dark(var(--act),#c8714a)}
+/* ① trajectory: hold check (flag, 10 still steps, ✓ / ✗), then each try as one block on the score line */
+.rp-flag{opacity:0;transform-box:fill-box;transform-origin:0 100%;transition:opacity .25s,transform .5s var(--ease)}
+.rp-flag line{stroke:var(--ink);stroke-width:1.3}.rp-flag path{fill:var(--tjs);transition:fill .3s}
+.rp-row.fl .rp-flag{opacity:1}.rp-row.win.res .rp-flag{opacity:0}
+.rp-row.ff.res .rp-flag{transform:rotate(80deg);opacity:0;transition:transform .5s var(--ease),opacity .3s .5s}.rp-row.ff.res .rp-flag path{fill:#b4483a}
+.rp-row.ff.res .rp-end{transition-delay:.45s}
+.rp-row.sc :is(.rp-us,.rp-ts,.rp-dots,.rp-end,.rp-flag,.rp-note,.rp-band,.rp-rbar,.rp-A,.rp-x3,.rp-nx){opacity:0!important}
+.rp-pl{fill:var(--tjc);stroke:var(--tjs);stroke-width:1.6}
+.rp-plt{font:700 12px var(--mono);opacity:0;transition:opacity .25s}.rp-plt.on{opacity:1}
+.rp-plt.ok{fill:#3f6b12}.rp-plt.x{fill:#b4483a}.rp-arv.p{fill:light-dark(#3f6b12,#8fc25a)}.rp-arv.n{fill:light-dark(#b4483a,#e07a6a)}
+.rp-arw{stroke-width:3.2;stroke-linecap:round;opacity:0;transition:opacity .2s}.rp-arw.on{opacity:1}
+.rp-arw.p{stroke:#5f9a26}.rp-arw.n{stroke:#c0503f}.rp-amk.p{fill:#5f9a26}.rp-amk.n{fill:#c0503f}
+.rp-arv{font:700 11.5px var(--mono);opacity:0;transition:opacity .25s}.rp-arv.on{opacity:1}
+.rp-trl{fill:var(--tjs);opacity:0;transition:opacity .3s}.rp-row.wif .rp-trl{opacity:.8}
+.rp-pct{font:700 9.5px var(--mono);fill:var(--tjs);opacity:0;transition:opacity .3s}.rp-row.pc .rp-pct{opacity:1}
+.rp-kseg{opacity:0;transition:opacity .35s}.rp-row.k1 .rp-kseg{opacity:1}.rp-row.k2 .rp-kseg{opacity:0}
+.rp-kseg .gh{fill:none;stroke:#b4483a;stroke-width:1.3;stroke-dasharray:3 2}.rp-kseg .br{fill:#b4483a}
+.rp-kseg text{font:700 10px var(--mono);fill:#b4483a}
+.rp-ax{opacity:0;transition:opacity .4s}.scm .rp-ax{opacity:1}
+.rp-ax line{stroke:var(--muted);stroke-width:1.1}.rp-ax text{font:10px var(--mono);fill:var(--muted);transition:opacity .4s}
+.rp-ax .al{font:italic 15px var(--serif);fill:var(--ink)}
+.rp-ax .t1{opacity:0}.wifh .rp-ax .t1{opacity:1}.wifh .rp-ax .t0{opacity:0}
+.rp-wall,.rp-wl{transition:opacity .4s,stroke .2s,stroke-width .2s}.scm .rp-wall,.scm .rp-wl{opacity:0}
+.rp-hdr .c3,.rp-hdr .c4{opacity:0;transition:opacity .4s}.rcol .rp-hdr .c3,.rcol .rp-hdr .c4{opacity:1}
+.rp-rbar{opacity:0;transition:opacity .4s}.rp-row.rs .rp-rbar{opacity:1}
+.rp-rbg{fill:var(--inner);stroke:var(--rule);stroke-width:.6}
+.rp-rb{fill:light-dark(#8d877b,#8a8478);transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);transition:transform .7s var(--ease)}
+.rp-rbn{fill:#4d7a1c;transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0);transition:transform .8s var(--ease)}
+.rp-row.bn .rp-rbn{transform:none}
+.rp-bnl{font:700 9.5px var(--mono);fill:#4d7a1c;opacity:0;transition:opacity .4s}.rp-row.bn .rp-bnl{opacity:1}
+.rp-mean{opacity:0;transition:opacity .4s}.mn .rp-mean{opacity:1}
+.rp-mean line{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}.rp-mean text{font:600 10px var(--mono);fill:var(--ink)}
+.rp-wift{font:600 10.5px var(--mono);fill:var(--tjs);opacity:0;transition:opacity .4s}.wifh .rp-wift{opacity:1}
+.rp-h8{transition:opacity .4s}.wifh .rp-h8{opacity:0}
+.rp-zti .rp-zA{font-size:11px}
+/* ② turn names carry a ✓ or ✗ once their credit shows */
+.rp-zmk{fill:transparent}
+.rp-zl.ok{fill:light-dark(#3f6b12,#8fc25a);font-weight:700}.rp-zl.x{fill:light-dark(#b4483a,#e07a6a);font-weight:700}
+.rp-zl.ok .rp-zmk,.rp-zl.x .rp-zmk{fill:currentColor}
+.rp-zl.ok .rp-zmk{fill:light-dark(#3f6b12,#8fc25a)}.rp-zl.x .rp-zmk{fill:light-dark(#b4483a,#e07a6a)}
+/* simulator frames: table, plate (the goal), the block, another object, the gripper */
+.sn-tb{stroke:var(--muted);stroke-width:1.2}
+.sn-pl{fill:light-dark(#9fb7a4,#4f7a5c)}
+.sn-b{fill:light-dark(#3a3631,#d8d2c4)}
+.sn-d{fill:none;stroke:light-dark(#8d877b,#a39d90);stroke-width:1.2}
+.sn-g line{stroke:light-dark(#6b665c,#b8b2a6);stroke-width:1.4}.sn-g rect{fill:light-dark(#6b665c,#b8b2a6)}
+.sp .sn-g line{stroke-width:3}
+.sn-gh{fill:none;stroke:light-dark(#4f7a5c,#8fc29d);stroke-width:2;stroke-dasharray:5 4}
+.sn-tr{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:2 5;stroke-linecap:round}
+.sn-st{fill:none;stroke:var(--faint);stroke-width:1.2;stroke-dasharray:3 3}
+.sn-fin rect{fill:var(--end);stroke:light-dark(#b4483a,#e07a6a);stroke-width:1.2}.sn-fin text{font:600 12.5px var(--mono);fill:var(--end-ink)}
+.sn-gap path{fill:none;stroke:#b4483a;stroke-width:2}.sn-gap text{font:700 22px var(--mono);fill:#b4483a}
+.nr .sn-fin text{font-size:11px}.nr .sn-gap text{font-size:17px}
+.zs .rp-zp.sp{opacity:1}
+.rp-zturn .sn{transition:opacity .4s}

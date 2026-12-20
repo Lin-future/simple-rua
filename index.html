@@ -109,7 +109,7 @@
 
 <section class="col" id="how">
   <h2 class="rv">How it works</h2>
-  <p class="rv">Two pieces: <b>RU-Harness</b> lets a vision-language model act through nine tools, and <b>RUPO</b> teaches it to use them, in simulation only.</p>
+  <p class="rv">Two pieces: <b>RU-Harness</b> lets a vision-language model act through nine tools, and <b>RUPO</b> trains it to use them in simulation, crediting one sparse reward at three levels: tries, turns and tokens.</p>
   <h3 class="sub rv">RU-Harness <small class="fullname">Robot-Use Harness</small></h3>
   <p class="lp-deck rv">Tools report facts. The model decides.</p>
   <div class="lp-core rv">
@@ -132,13 +132,13 @@
         <ol class="lp-msgs">
           <li class="lp-m" data-tip="The system prompt is the frozen tool contract: lengths in cm, angles in degrees, image points on a 0–1000 grid, what each receipt code means, and four rules. Nothing in it is task-specific."><span class="lp-role"><b>system</b></span><span class="lp-body">the contract: units · receipt codes · 4 rules</span></li>
           <li class="lp-m" data-tip="The opening message: the task, a note on the robot and its cameras, the start pose, one raw view per camera, and one perceive run automatically."><span class="lp-role"><b>user</b></span><span class="lp-body">task · robot · cameras · start pose · perceive <img src="media/turns/t000.jpg" alt="The two opening camera views"></span></li>
-          <li class="lp-m dim" data-tip="Turn 1, verbatim: about 7K tokens of thinking, then a look. The receipt: DONE box in agentview, crop box [192, 152, 548, 627] of 0..1000. Looks do not move the robot."><span class="lp-role">turn 1</span><span class="lp-body"><span class="lp-th" style="--w:79px"><i></i></span><code>zoom(cam="agentview", box=[200, 280, 540, 500])</code><span class="rc">DONE …</span></span></li>
+          <li class="lp-m dim" data-tip="Turn 1, verbatim: about 7K tokens of thinking, then a zoom. The receipt: DONE box in agentview, crop box [192, 152, 548, 627] of 0..1000. Observe calls do not move the robot."><span class="lp-role">turn 1</span><span class="lp-body"><span class="lp-th" style="--w:79px"><i></i></span><code>zoom(cam="agentview", box=[200, 280, 540, 500])</code><span class="rc">DONE …</span></span></li>
           <li class="lp-m dim" data-tip="Turn 2, verbatim: it points at the handle in the image and gets its 3D position with an error estimate: DONE agentview (359, 442) by depth. point=(43.4, 24.1, 3.1) ±0.6 cm | on #2 object (0.68) | surface faces heading 160 deg."><span class="lp-role">turn 2</span><span class="lp-body"><span class="lp-th" style="--w:31px"><i></i></span><code>locate(cam="agentview", x=359, y=442)</code><span class="rc">DONE … point=(43.4, 24.1, 3.1) ±0.6 cm …</span></span></li>
           <li class="lp-m" id="lpT3a" data-tip="Turn 3, verbatim: the model thinks in plain text (2.3K tokens), then makes one standard tool call with JSON arguments. Thinking stays in the chat as it was written."><span class="lp-role"><b>assistant</b><br>turn 3</span><span class="lp-body"><span class="lp-th" style="--w:50px"><i></i>thinks 2.3K tokens</span><code class="ty" id="lpCall">{"name": "move_to", "arguments": {"xyz_cm": [39.5, 24.1, 4.5], "rpy_deg": [0, 0, 0]}}</code></span></li>
           <li class="lp-m" id="lpT3b" data-tip="The receipt is one line: the status first, then what really happened, measured (13.9 of 13.8 cm), not what was asked for."><span class="lp-role"><b>tool</b></span><span class="lp-body"><span class="rc ty" id="lpRc"><span class="st">DONE</span>moved 13.9 of 13.8 cm and turned 1 of 1 deg in a straight line.</span></span></li>
           <li class="lp-m" id="lpT3c" data-tip="Tool messages carry text only. The turn's pictures follow in one user message, a format standard chat templates accept."><span class="lp-role"><b>user</b></span><span class="lp-body">Attached image(s) from tool result: <img src="media/turns/t003.jpg" alt="Both camera views after the move"></span></li>
           <li class="lp-m gap" data-tip="80 more turns of the same shape: each one a reply and its results, appended."><span class="lp-role">turns 4–83</span><span class="lp-body">80 more turns, same shape</span></li>
-          <li class="lp-m" id="lpT84a" data-tip="Only the model ends the episode: finish, in a turn of its own, after it has seen the result of its last action."><span class="lp-role"><b>assistant</b><br>turn 84</span><span class="lp-body"><span class="lp-th" style="--w:26px"><i></i></span><code>finish(summary="Opened the bottom drawer by pinching …")</code></span></li>
+          <li class="lp-m" id="lpT84a" data-tip="Only the model ends the episode: finish, in a turn of its own, after it has seen the result of its last action."><span class="lp-role"><b>assistant</b><br>turn 84</span><span class="lp-body"><span class="lp-th" style="--w:26px"><i></i></span><code class="fin">finish(summary="Opened the bottom drawer by pinching …")</code></span></li>
           <li class="lp-m" id="lpT84b" data-tip="The last receipt. Budgets are never shown to the model; a reply with no tool call is allowed once, to plan."><span class="lp-role"><b>tool</b></span><span class="lp-body"><span class="rc"><span class="st">DONE</span>the episode ends.</span></span></li>
         </ol>
         <div class="lp-judge" id="lpJudge" data-tip="In simulation, after the end, the judge checks the scene: the hand lets go, 10 still steps pass, and the goal must still hold. The result is used for the reward only and never enters the chat."><b>judge</b><span>in simulation, after the end: let go, 10 still steps, goal must hold → reward only</span></div>
@@ -150,7 +150,7 @@
           <ol class="lp-steps">
             <li data-n="1" id="lpS1" data-tip="Arguments arrive as text, so they are read by their schema type: '3', '#3' and 3.0 are the integer 3; '[1, 2, 3]', '1, 2, 3' and '(1, 2, 3)' are the same list; enum values match in any case."><span><b>parse, leniently</b><code>'[1, 2, 3]'</code> <code>'1, 2, 3'</code> <code>'#3'</code></span></li>
             <li data-n="2" id="lpS2" data-tip="Then strictly: an unknown tool, an unknown or missing argument, a wrong length, an id never issued, a camera the robot does not have. BAD_ARGS names the argument and lists the valid choices; it never guesses, and the robot does not move."><span><b>check, strictly</b>a wrong call gets BAD_ARGS with the fix</span></li>
-            <li data-n="3" id="lpS3" data-tip="Looks (perceive, locate, zoom) do not move the robot: call any number. At most one move or grip runs per turn; later ones get NOT_RUN. finish runs only alone."><span><b>one action a turn</b>looks are free; finish goes alone</span></li>
+            <li data-n="3" id="lpS3" data-tip="Observe calls (perceive, locate, zoom) do not move the robot: call any number. At most one Act call runs per turn; later ones get NOT_RUN. finish runs only alone."><span><b>one action a turn</b>observing is free; finish goes alone</span></li>
           </ol>
           <div class="lp-codes" id="lpCodes" data-tip="DONE completed · BLOCKED resistance stopped it early · STOPPED joint or elbow limit · SLIPPED grip lost · IK_FAIL unreachable, the hand did not move · NOT_FOUND · BAD_ARGS · NOT_RUN · STEP_BUDGET"><i class="ok">DONE</i><i>BLOCKED</i><i>STOPPED</i><i>SLIPPED</i><i>IK_FAIL</i><i>NOT_FOUND</i><i>BAD_ARGS</i><i>NOT_RUN</i><i>STEP_BUDGET</i></div>
         </div>
@@ -163,7 +163,7 @@
             <li class="this"><img src="media/wall/real_drawer.jpg" alt=""><span>Unitree G1-D<br><small>real, this run</small></span></li>
           </ul>
           <p class="lp-note" id="lpIK" data-tip="The tool server turns a hand pose into joint targets with inverse kinematics, and the robot's own controller moves. The same call works on a Franka arm, a two-arm robot and a real G1-D."><b>IK + the robot's own controller</b> carry out the move.</p>
-          <p class="lp-note" data-tip="Looks use only what a real robot has: camera images, depth, calibration and its own joint readings. Objects come from SAM 3 run on the images.">Looks use only what a real robot has: cameras, depth, its own joints.</p>
+          <p class="lp-note" data-tip="Observe tools use only what a real robot has: camera images, depth, calibration and its own joint readings. Objects come from SAM 3 run on the images.">Observe tools use only what a real robot has: cameras, depth, its own joints.</p>
           <p class="lp-note" id="lpLock" data-tip="In simulation, a runtime guard raises an error if any tool reads object poses or the success check while it runs."><svg class="lki" viewBox="0 0 12 14" aria-hidden="true"><path d="M3.2 6.2V4.3a2.8 2.8 0 0 1 5.6 0v1.9"/><rect x="1.4" y="6.2" width="9.2" height="6.8" rx="1.6"/></svg>Simulator truth is <b>locked</b> while tools run.</p>
         </div>
       </div>
@@ -175,7 +175,7 @@
       <span class="rp-kl" tabindex="0" data-hl="end" data-tip="The episode ends when the model calls finish, or when a budget runs out. No tool says whether the task is done: the model judges.">until finish</span>
     </div>
     <div class="lp-foot">
-      <div class="hwzero"><span data-tip="perceive, locate, zoom · move_to, move_by, home, wait · gripper · finish. On two-arm robots the same calls take arm = left, right or both.">9 tools</span><span data-tip="Looks are free; at most one move or grip per turn, so every action's result is seen before the next one.">≤ 1 action a turn</span><span data-tip="No hidden prompts, no repair calls, no continuations, no helper models: the chat is everything the model saw.">0 hidden calls</span><span data-tip="Tools never read object poses or the success check; in simulation a runtime guard enforces it.">0 simulator truth</span></div>
+      <div class="hwzero"><span data-tip="perceive, locate, zoom · move_to, move_by, home, wait · gripper · finish. On two-arm robots the same calls take arm = left, right or both.">9 tools</span><span data-tip="Observing is free; at most one Act call per turn, so every action's result is seen before the next one.">≤ 1 action a turn</span><span data-tip="No hidden prompts, no repair calls, no continuations, no helper models: the chat is everything the model saw.">0 hidden calls</span><span data-tip="Tools never read object poses or the success check; in simulation a runtime guard enforces it.">0 simulator truth</span></div>
       <p class="lp-api" data-tip="A server that speaks the OpenAI chat-completions API with tool calls, such as SGLang or vLLM. The client also sends their sampling and thinking switches and asks for token ids. Set --llm-url and --model, and SIMPLE_RUA_LLM_API_KEY if the server needs a key."><code>simple-rua run --llm-url … --model …</code><span>OpenAI-compatible: SGLang, vLLM</span></p>
     </div>
     <div class="rp-tip" role="tooltip"></div>
@@ -185,16 +185,15 @@
 
 <section class="col">
   <h3 class="sub rv">RUPO <small class="fullname">Robot-Use Policy Optimization</small></h3>
-  <p class="lp-deck rv">Wins must hold. Shorter wins score higher.</p>
+  <p class="lp-deck rv">One sparse reward, credited at three levels.</p>
 </section>
 
 <section class="wide">
   <figure class="fig rupo rv" id="rupoFig">
-    <div class="fighead"><span><b>RUPO</b> · one RL step, one scene</span><span class="rp-lg"><i></i>shortens thinking<i class="g"></i>checks its work</span></div>
+    <div class="fighead"><span><b>RUPO</b> · one RL step, one scene</span><span class="rp-lad" aria-label="credit at three levels, coarse to fine: trajectory, turn, token"></span></div>
     <p class="rp-sub"></p>
-    <p class="rp-add"></p>
     <div class="rp-svg"></div>
-    <div class="rp-key"><span class="look">sees</span><span class="think">thinks</span><span class="act">tool call</span><span class="mp">turn credit</span><span class="mn">turn penalty</span><span class="ap">Â &gt; 0</span><span class="an">Â &lt; 0</span></div>
+    <div class="rp-key"><span class="look">sees</span><span class="think">thinks</span><span class="act">tool call</span><span class="tc">turn credit</span><span class="ap">Â &gt; 0</span><span class="an">Â &lt; 0</span></div>
     <div class="rp-ctl"><button class="hplay" id="rpPlay" type="button">Pause</button><div class="rp-track" tabindex="0" role="slider" aria-label="Scrub through one RL step" aria-valuemin="0"></div></div>
     <div class="rp-obj">
       <span class="rp-eq">J(θ) = <i tabindex="0" data-hl="L" data-tip="L is a constant 16,384 tokens, so a long try is not averaged away.">1/L</i> Σ<sub>g,i,t</sub> <i tabindex="0" data-hl="cap" data-tip="Failure length cap: a failed try weighs at most 1.25× the winners' length.">α<sub>i</sub></i> · <i tabindex="0" data-hl="w" data-tip="Tool-call tokens ×3, thinking tokens ×1.">w<sub>t</sub></i> · <i tabindex="0" data-hl="rho" data-tip="Train/rollout probability ratio; tokens outside [0.5, 2] are dropped.">ρ̃<sub>i,t</sub></i> · <i tabindex="0" data-hl="A" data-tip="Leave-one-out advantage plus the per-turn credit. A try scores a win only if the goal still holds after the hand lets go and 10 still steps.">Â<sub>i,t</sub></i></span>
@@ -228,7 +227,7 @@
 
 <section class="col">
   <h3 class="sub rv">One interface for every robot</h3>
-  <p class="rv">No joint angles, no robot-specific code, no skills. In centimeters, degrees and camera pixels, a Franka arm, a two-arm robot and a real G1-D all look the same.<sup class="snr" data-sn="4"><a href="#sn4">4</a></sup><span class="sn" id="sn4"><b>4</b>The whole tool set: <i>Look</i> perceive, locate, zoom · <i>Move</i> move_to, move_by, home, wait · <i>Grip</i> gripper · <i>Stop</i> finish. On two-arm robots the same calls take arm = left, right or both.</span></p>
+  <p class="rv">No joint angles, no robot-specific code, no skills. In centimeters, degrees and camera pixels, a Franka arm, a two-arm robot and a real G1-D all look the same.<sup class="snr" data-sn="4"><a href="#sn4">4</a></sup><span class="sn" id="sn4"><b>4</b>The whole tool set: <i>Observe</i> perceive, locate, zoom · <i>Act</i> move_to, move_by, home, wait, gripper · <i>Stop</i> finish. On two-arm robots the same calls take arm = left, right or both.</span></p>
 </section>
 
 <section class="wide">
@@ -249,7 +248,7 @@
 </section>
 
 <section class="wide harness">
-  <figure class="fig toolsfig rv"><div class="fighead"><span>Nine tools · one call in, one line back</span><span class="tkey"><i class="look">look</i><i class="act">move &amp; grip</i><i class="end">stop</i></span></div>
+  <figure class="fig toolsfig rv"><div class="fighead"><span>Nine tools · one call in, one line back</span><span class="tkey"><i class="look">observe</i><i class="act">act</i><i class="end">stop</i></span></div>
   <div class="tgrid" id="tools"></div>
   <div class="tshow" id="tShow" aria-live="polite"><span class="tsk">call</span><code class="c"></code><span class="tsk">back</span><code class="r"></code><small class="src"></small></div>
   <div class="tfail"><span class="tfl">When an action fails, the reply says how, and the model adjusts</span>

@@ -3,9 +3,9 @@
   --ink:light-dark(#1d1b18,#ece8df);--muted:light-dark(#615c55,#a8a196);--faint:light-dark(#958f85,#6f695f);
   --rule:light-dark(#d6d0c3,#37342d);--dot:light-dark(#d9d4c6,#2e2c26);--khaki:light-dark(#8f8960,#b3ad84);
   --look:light-dark(#b3cbe2,#2b4057);--look-ink:light-dark(#1b3a57,#d3e3f3);
-  --think:light-dark(#c8d78f,#3b461b);--think-ink:light-dark(#34420c,#e1ebb9);
-  --act:light-dark(#eca07a,#5b2e19);--act-ink:light-dark(#4f1d05,#f7cdb4);
-  --end:light-dark(#e8c464,#51421a);--end-ink:light-dark(#4a3a00,#f3df9a);
+  --think:light-dark(#7fae5f,#2f6e48);--think-ink:light-dark(#1f3a0c,#d4ecc9);
+  --act:light-dark(#f0c75a,#9a7d1c);--act-ink:light-dark(#4a3700,#fbe9b0);
+  --end:light-dark(#ec8f84,#8a3329);--end-ink:light-dark(#5a1610,#fbd5cf);
   --best:#fbd35b;--g1:light-dark(#c8d78f,#56652a);--g2:light-dark(#4e6b1f,#c3d987);
   --inner:light-dark(rgba(255,255,255,.42),rgba(0,0,0,.22));
   --ease:cubic-bezier(.2,.7,.2,1);
@@ -879,7 +879,8 @@ sup.snr.hot a{background:var(--best);border-color:#000;color:#1d1b18}
 .tshow{margin:14px 0 4px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:6px 10px;align-items:baseline;font:12.5px/1.5 var(--mono);padding:12px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--page);min-height:104px}
 .tshow .tsk{color:var(--faint);text-transform:uppercase;font-size:10px;letter-spacing:.05em}
 .tshow code{font:inherit;padding:4px 8px;border-radius:5px;overflow-wrap:anywhere}
-.tshow .c{background:#fbe6da;color:#5c2a12}.tshow .r{background:#e3ebf5;color:#1f3550}
+.tshow .c{background:light-dark(#fbf0cf,#3a3214);color:var(--act-ink)}.tshow .r{background:light-dark(#e3ebf5,#1f2b38);color:var(--look-ink)}
+.tshow[data-g=look] .c{background:light-dark(#e3ebf5,#1f2b38);color:var(--look-ink)}.tshow[data-g=end] .c{background:light-dark(#fbe3df,#3a1d1a);color:var(--end-ink)}
 .tshow .src{grid-column:2;color:var(--faint);font-size:10.5px}
 .tshow.in code,.tshow.in .src{animation:tsIn .35s var(--ease) both}.tshow.in .r{animation-delay:.12s}
 @keyframes tsIn{from{opacity:0;transform:translateY(4px)}}

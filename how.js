@@ -15,7 +15,7 @@
     ['open', 'Open', 0, 3.0, 'Open with the contract.', [['kllm', 'contract = system prompt'], ['kmin', 'raw camera views'], ['kmin', 'no task rules']]],
     ['call', 'Call', 3.0, 6.6, 'Think, then call a tool.', [['kllm', 'standard tool calls'], ['kllm', 'cm · degrees · 0–1000'], ['kllm', 'SGLang · vLLM']]],
     ['check', 'Check', 6.6, 9.2, 'Read leniently, check strictly.', [['kllm', '“1, 2, 3” parses'], ['kllm', 'BAD_ARGS gives the fix'], ['kmin', 'bad calls never move']]],
-    ['run', 'Run', 9.2, 12.0, 'Look freely. Act once.', [['kmin', 'looks are free'], ['kmin', '≤ 1 action a turn'], ['kmin', 'the robot’s own controller']]],
+    ['run', 'Run', 9.2, 12.0, 'Observe freely. Act once.', [['kmin', 'observing is free'], ['kmin', '≤ 1 action a turn'], ['kmin', 'the robot’s own controller']]],
     ['reply', 'Reply', 12.0, 15.0, 'Facts back, status first.', [['kmin', 'DONE · BLOCKED · SLIPPED …'], ['kmin', '± error'], ['kmin', 'never “task done”']]],
     ['append', 'Append', 15.0, 18.4, 'Append. Never edit.', [['kllm', 'append-only'], ['kllm', 'prefix cache reused'], ['kllm', 'RL sees the same tokens']]],
     ['end', 'End', 18.4, 22.0, 'The model ends it.', [['kmin', 'finish, alone'], ['kmin', 'simulator truth locked'], ['kmin', 'judged afterwards']]],

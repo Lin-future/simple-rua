@@ -8,9 +8,8 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- fixed data (verified numbers) ---------- */
 const TOOLS = [
-  ['look', 'Look', [['perceive', 'list objects with 3D boxes'], ['locate', 'pixel to 3D point'], ['zoom', 'crop a camera view']]],
-  ['act', 'Move', [['move_to', 'hand to a pose'], ['move_by', 'relative move, optionally compliant'], ['home', 'back to the start pose'], ['wait', 'let the scene settle']]],
-  ['act', 'Grip', [['gripper', 'open or close']]],
+  ['look', 'Observe', [['perceive', 'list objects with 3D boxes'], ['locate', 'pixel to 3D point'], ['zoom', 'crop a camera view']]],
+  ['act', 'Act', [['move_to', 'hand to a pose'], ['move_by', 'relative move, optionally compliant'], ['home', 'back to the start pose'], ['wait', 'let the scene settle'], ['gripper', 'open or close']]],
   ['end', 'Stop', [['finish', 'end the episode; the model decides when']]],
 ];
 const STEPS = [0, 20, 40, 60, 80, 90, 100, 110, 120];  // site_data/curves/lineage.csv
@@ -127,7 +126,7 @@ $('#tools').innerHTML = TOOLS.flatMap(([g, gname, list]) => list.map(([t]) => ({
     cards.forEach((c, k) => c.classList.toggle('sel', k === cur));
     box.classList.remove('in'); void box.offsetWidth;
     box.querySelector('.c').textContent = call; box.querySelector('.r').textContent = back;
-    box.querySelector('.src').textContent = src; box.classList.add('in');
+    box.querySelector('.src').textContent = src; box.dataset.g = [...cards[cur].classList].find(c => c === 'look' || c === 'act' || c === 'end') || 'act'; box.classList.add('in');
   };
   const cycle = () => { clearTimeout(timer); if (inView && !held && !reduce) timer = setTimeout(() => { show(cur + 1); cycle(); }, 4200); };
   cards.forEach((c, k) => {
