@@ -750,7 +750,7 @@ document.getElementById('reflect') && fetch('data/reflect_stack.json').then(r =>
 /* ---------- side rail: sections + scroll spy ---------- */
 {
   const rail = $('#rail');
-  const SECS = [['real', 'Real robot'], ['thinkless', 'Thinks less'], ['cost', 'Cost'], ['how', 'RU-Harness &amp; RUPO'], ['case', 'Self-correction'], ['results', 'Results'], ['ablation', 'Ablations'], ['cite', 'Cite']]
+  const SECS = [['real', 'Real robot'], ['thinkless', 'Thinks less'], ['cost', 'Cost'], ['how', 'Tools &amp; RUPO'], ['case', 'Self-correction'], ['results', 'Results'], ['ablation', 'Ablations'], ['cite', 'Cite']]
     .filter(([id]) => document.getElementById(id));
   rail.insertAdjacentHTML('beforeend', SECS.map(([id, n], k) => `<a href="#${id}" data-id="${id}"><i>${String(k + 1).padStart(2, '0')}</i>${n}<span class="pg"></span></a>`).join(''));
   const links = [...rail.querySelectorAll('a')], ind = rail.querySelector('.ind');

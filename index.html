@@ -109,9 +109,8 @@
 
 <section class="col" id="how">
   <h2 class="rv">How it works</h2>
-  <p class="rv">Two pieces: <b>RU-Harness</b> lets a vision-language model act through nine tools, and <b>RUPO</b> trains it to use them in simulation, crediting one sparse reward at three levels: tries, turns and tokens.</p>
-  <h3 class="sub rv">RU-Harness <small class="fullname">Robot-Use Harness</small></h3>
-  <p class="lp-deck rv">Tools report facts. The model decides.</p>
+  <p class="rv">Two pieces: <b>tools</b> through which a vision-language model acts on the robot, and <b>RUPO</b>, which trains it in simulation, crediting one sparse reward at three levels: tries, turns and tokens.</p>
+  <h3 class="sub rv">Tools report facts. The model decides.</h3>
   <div class="lp-core rv">
     <div><b>Accurate information</b><span>measured, with ± error; never guessed</span></div>
     <div><b>Reliable actions</b><span>IK and the robot’s own controller</span></div>
@@ -123,7 +122,7 @@
 
 <section class="wide">
   <figure class="fig lp rv" id="howFig">
-    <div class="fighead"><span><b>RU-Harness</b> · one episode, one chat</span><span class="lp-lg"><i class="kmin"></i>minimal<i class="kllm"></i>LLM-native</span></div>
+    <div class="fighead"><span>One episode, one chat</span><span class="lp-lg"><i class="kmin"></i>minimal<i class="kllm"></i>LLM-native</span></div>
     <p class="rp-sub lp-sub"></p>
     <p class="rp-add lp-add"></p>
     <div class="lp-main">
@@ -169,7 +168,7 @@
       </div>
     </div>
     <div class="rp-key lp-key"><span class="look">sees</span><span class="think">thinks</span><span class="act">tool call</span><span class="pre">sent again: prefix cache</span><span class="new">new this turn</span></div>
-    <div class="rp-ctl"><button class="hplay" id="hwPlay" type="button">Pause</button><div class="rp-track" tabindex="0" role="slider" aria-label="Scrub through one turn of the RU-Harness loop" aria-valuemin="0"></div></div>
+    <div class="rp-ctl"><button class="hplay" id="hwPlay" type="button">Pause</button><div class="rp-track" tabindex="0" role="slider" aria-label="Scrub through one turn of the tool loop" aria-valuemin="0"></div></div>
     <div class="rp-obj lp-obj">
       <span class="rp-eq"><i tabindex="0" data-hl="append" data-tip="One append-only message list is the whole episode. Nothing is edited, trimmed or reordered, so each request repeats the last one exactly and adds to it: the server can reuse its prefix cache, and RL trains on the exact tokens that were served.">chat</i> <span class="op">←</span> chat <span class="op">+</span> <i tabindex="0" data-hl="call" data-tip="One standard chat-completions request per turn, with the nine tool schemas. The reply is kept verbatim, thinking included. No helper models, no repair calls, no hidden prompts.">llm(chat, tools)</i> <span class="op">+</span> <i tabindex="0" data-hl="reply" data-tip="Every call returns one line of facts: a status, then measurements with error estimates. At most one call per turn moves the robot.">receipts(≤ 1 action)</i></span>
       <span class="rp-kl" tabindex="0" data-hl="end" data-tip="The episode ends when the model calls finish, or when a budget runs out. No tool says whether the task is done: the model judges.">until finish</span>
@@ -248,7 +247,7 @@
 </section>
 
 <section class="wide harness">
-  <figure class="fig toolsfig rv"><div class="fighead"><span>Nine tools · one call in, one line back</span><span class="tkey"><i class="look">observe</i><i class="act">act</i><i class="end">stop</i></span></div>
+  <figure class="fig toolsfig rv"><div class="fighead"><span>The tools · one call in, one line back</span><span class="tkey"><i class="look">observe</i><i class="act">act</i><i class="end">stop</i></span></div>
   <div class="tgrid" id="tools"></div>
   <div class="tshow" id="tShow" aria-live="polite"><span class="tsk">call</span><code class="c"></code><span class="tsk">back</span><code class="r"></code><small class="src"></small></div>
   <div class="tfail"><span class="tfl">When an action fails, the reply says how, and the model adjusts</span>
