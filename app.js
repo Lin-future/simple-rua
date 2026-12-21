@@ -276,7 +276,7 @@ const NA = 'na';
 // [benchmark, detail, {model: [official, 10x, settled]}]; null = not run yet, NA = does not apply
 // settled = strict_settled10_no_release on the 10x runs (numbers.json *__10x__settled10, *__10x_capped__settled10 for Neso, *__settled10_10x for Plus ours/base)
 const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opts.settle: third column is the settle check only
-  ['LIBERO, in-domain', ''],
+  ['LIBERO family', ''],
   ['LIBERO', '4 suites, 2,000 episodes', { ours: [38.4, 70.4, 68.1], base: [25.9, 47.45, 45.55], frq4: [73.6, 81.55, 76.15], b27: [18.4, 60.25, 55.4], fr27: [88.8, 89.65, 83.4], pear: [71.95, 74.75, 53.8], neso: [0.55, 22.55, 19.8] }, { star: 'neso' }],
   ['LIBERO-PRO', 'perturbed objects, layouts, tasks · 1,590', { ours: [36.29, 67.23, 64.21], base: [23.46, 44.09, 42.2], frq4: [66.98, 76.6, 71.38], b27: [19.56, 56.54, 52.58], fr27: [82.14, 85.09, 77.74], pear: [62.83, 66.73, 47.36], neso: [0.13, 18.55, 16.54] }, { star: 'neso', seen: ['frq4', 'fr27'] }],
   ['LIBERO-Plus', 'cameras, lighting, noise · 280', { ours: [29.64, 65.71, 63.93], base: [17.14, 34.64, 33.93], frq4: [71.43, 80.71, 75.36], b27: [18.57, 59.29, 55.0], fr27: [84.64, 85.71, 81.43], pear: [60.71, 63.93, 47.86], neso: [0.36, 17.86, 14.29] }, { star: 'neso' }],

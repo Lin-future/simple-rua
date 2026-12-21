@@ -208,20 +208,20 @@
 </section>
 
 <section class="col">
-  <p class="rv">What 120 RL steps do: success 49.8% → 72.0%, tokens per episode halved, timeouts gone.<sup class="snr" data-sn="3"><a href="#sn5">3</a></sup><span class="sn" id="sn5"><b>3</b>On LIBERO-400 at 10× steps, where 44.5% of Qwen4-35B-A3B’s episodes hit the token limit. A bigger budget does not close the gap: with doubled context it reaches 55.5% at 68K tokens per episode, against 72.0% at 22.7K for Simple-RUA.</span></p>
+  <p class="rv">What 120 RL steps do: success 49.8% → 72.0%, tokens per episode halved, timeouts gone.<sup class="snr" data-sn="3"><a href="#sn5">3</a></sup><span class="sn" id="sn5"><b>3</b>On LIBERO at 10× steps, where 44.5% of Qwen4-35B-A3B’s episodes hit the token limit. A bigger budget does not close the gap: with doubled context it reaches 55.5% at 68K tokens per episode, against 72.0% at 22.7K for Simple-RUA.</span></p>
 </section>
 
 <section class="wide">
   <figure class="fig rv" id="sigFig">
     <div class="fighead">
-      <span>Over training, LIBERO-400</span>
+      <span>Over training, LIBERO</span>
       <div class="seg" id="sigToggle" role="group" aria-label="Right chart"><button data-m="tok" class="on">Tokens</button><button data-m="oob">Timeouts</button></div>
     </div>
     <div class="duo">
       <svg id="sigA" class="chart" role="img" aria-label="Success rises from 49.8% for Qwen4-35B-A3B to 72.0% for Simple-RUA"></svg>
       <svg id="sigB" class="chart" role="img" aria-label="Tokens per episode fall from 46.8K to 22.7K; timeouts fall from 44.5% to zero"></svg>
     </div>
-    <figcaption>LIBERO-400 checkpoints (10× step budget, native success). Hover any point for values.</figcaption>
+    <figcaption>LIBERO checkpoints (10× step budget, native success). Hover any point for values.</figcaption>
   </figure>
 </section>
 
@@ -354,7 +354,7 @@
 
 <section class="wide">
   <figure class="fig ab rv" id="abFig">
-    <div class="fighead"><span>RUPO ablations · LIBERO-400 at 10× steps · 8 general benchmarks, thinking on</span><span class="ab-key"><i class="on"></i> on <i class="off"></i> off</span></div>
+    <div class="fighead"><span>RUPO ablations · LIBERO at 10× steps · 8 general benchmarks, thinking on</span><span class="ab-key"><i class="on"></i> on <i class="off"></i> off</span></div>
     <div class="ab-mx" id="abMx"></div>
     <ol class="ab-finds" id="abFinds"></ol>
     <figcaption id="abCap"></figcaption>

@@ -10,7 +10,7 @@
     ['len', 'Length terms', 'Short-win bonus and rambling-turn penalty.'],
     ['cap', 'Length caps', 'Loss weight of long failures capped at 1.25× the winners.'],
     ['st2', 'Stage 2', 'Last 20 steps: one-image collage, grasp credit, longer budget for long tasks.']];
-  // LIBERO-400 at 10× steps: native success, completion tokens per episode. General: 8 math and spatial benchmarks, thinking on.
+  // LIBERO (40 tasks x start states 0-9) at 10× steps: native success, completion tokens per episode. General: 8 math and spatial benchmarks, thinking on.
   const ROWS = [
     { name: 'Before RL', sub: 'Qwen4-35B-A3B', cls: 'base', sw: null, sr: 47.0, tok: 48397, gr: 1, acc: 80.85 },
     { name: 'Success that holds, only', sub: '0/1 reward · step 60', sw: { x10: 1, shp: 0, len: 0, cap: 0, st2: 0 }, sr: 66.5, tok: 33516, gr: 0.83, acc: 81.07 },
