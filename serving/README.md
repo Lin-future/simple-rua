@@ -39,7 +39,7 @@ downloaded folder (weights symlinked) whose `config.json` names the architecture
 `Qwen4ExpForConditionalGeneration` (`qwen4exp_view.py`), and serves it with the `qwen3-thinking`
 reasoning parser and the `qwen3_coder` tool parser, because 1.0.0 has no `qwen4` parsers. SGLang's
 recipe warns against these parsers because `</think>` is a special token in Qwen4's tokenizer.
-With tools in the request, which the harness always sends, they split the thinking into
+With tools in the request, which the evaluation always sends, they split the thinking into
 `reasoning_content` and the tool calls into `tool_calls` correctly; a reply without tools lands
 wholly in `reasoning_content`. We served the BF16 weights from the Hub this way on two H100s
 (`--tp 2 --mem-fraction 0.80`, the repo's SGLang patches on) and ran `episodes/heldout240.jsonl`

@@ -1,5 +1,5 @@
 # RUPO release recipe: the three training stages that produced the released Simple-RUA weights
-# (Qwen4-35B-A3B + the 9-tool harness, RL only, 40 LIBERO tasks).
+# (Qwen4-35B-A3B with our tools, RL only, 40 LIBERO tasks). The paper calls them stages 1, 2 and 3.
 #
 #   stage A  steps   1-90   from the base model, fresh optimizer        -> step_000090
 #   stage B  steps  91-100  weights-only from A step 90, fresh optimizer -> step_000010

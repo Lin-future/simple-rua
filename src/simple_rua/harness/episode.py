@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run one episode: the 9-tool harness on one LIBERO / LIBERO-PRO / LIBERO-Plus task, one model endpoint.
+"""Run one episode: the tools on one LIBERO / LIBERO-PRO / LIBERO-Plus task, one model endpoint.
 
     python -m simple_rua.harness.episode --task libero_goal_t3 --seed 0 --out runs/one [flags]
 
@@ -268,7 +268,7 @@ def _get_json(url: str) -> dict:
 
 
 def code_sha(contract_path: Path) -> dict:
-    """sha256 of the harness code (simple_rua.harness / envs / perception, *.py) and the contract file."""
+    """sha256 of the tool code (simple_rua.harness / envs / perception, *.py) and the contract file."""
     root = Path(__file__).resolve().parents[1]
     files = sorted(p for sub in ("harness", "envs", "perception") for p in (root / sub).rglob("*.py")
                    if "__pycache__" not in p.parts) + [Path(contract_path)]

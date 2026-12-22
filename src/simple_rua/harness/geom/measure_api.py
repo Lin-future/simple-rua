@@ -109,7 +109,7 @@ class PerceiveRow:
     views: Views
     depth_pct: float | None = None  # share of the object's pixels with valid sensor depth (printed when < 95%)
     edge_clipped: bool = False  # touches an image border: centre/size cover the visible part only
-    in_hand: str | None = None  # arm name when the harness records it as held (filled by the caller via `held`)
+    in_hand: str | None = None  # arm name when the tool server records it as held (filled by the caller via `held`)
     new: bool = False  # issued in this call
     box_1000: dict[str, tuple[int, int, int, int]] = field(default_factory=dict)  # per camera, for the labelled image
     status: str = OBSERVED
@@ -479,7 +479,7 @@ class MeasureAPI:
         """Make sure `oid` has a primary-camera mask in `snap`.  Returns (found, distance from previous centre, how).
 
         Candidate masks: (a) box prompt at the projection of its last measured points; (b) with `near_m` (where the
-        harness put it: {"xy": (x, y) m base frame, "z_lo", "z_hi"}), a box prompt there; (c) if neither passes, fresh
+        last action put it: {"xy": (x, y) m base frame, "z_lo", "z_hi"}), a box prompt there; (c) if neither passes, fresh
         detections (detector label when specific, else every detection).  A candidate is kept only when its points look
         like the object (height and footprint within x0.5..x2.2 of the last measurement, colour signature >= 0.5 for
         box prompts, >= 0.6 for detections) and it is not another known object still standing at its stored position
@@ -658,7 +658,7 @@ class MeasureAPI:
                  held: Mapping[int, str] | None = None) -> PerceiveOut:
         """Detect objects in fresh frames of every camera (or only `cam`), associate across cameras, return rows.
 
-        held: {object id: arm name} from the harness, printed as 'in {arm} hand'.  NOT_FOUND when `target` matches
+        held: {object id: arm name} from the tool server, printed as 'in {arm} hand'.  NOT_FOUND when `target` matches
         nothing (summary lists what was found).  With cam = an RGB-only camera the rows are the known objects that
         camera sees (association by projected silhouette); their numbers come from the depth cameras' fresh frames."""
         import time as _t
@@ -1333,7 +1333,7 @@ class MeasureAPI:
         return r
 
     def _expected_at(self, oid: int, vs_id: int | None, vs_part: str | None, vs_xyz_cm: Sequence[float] | None) -> dict[str, Any] | None:
-        """Where the harness meant to put `oid` (base frame, metres): the place target point, the stored part, or the
+        """Where the action was meant to put `oid` (base frame, metres): the place target point, the stored part, or the
         target object's last centre.  Used only to choose among candidate masks, never as a measurement."""
         obj = self.perception.get_object(oid)
         h = float(obj.size_cm[2]) / 100.0 if obj is not None else 0.08

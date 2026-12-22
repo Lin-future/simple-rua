@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""High-concurrency stateful sticky TITO rollout proxy for the harness -> SGLang Qwen4-35B-A3B.
+"""High-concurrency stateful sticky TITO rollout proxy for the agent loop -> SGLang Qwen4-35B-A3B.
 
 Usage: ``python -m simple_rua.rl.rollout.tito_proxy --backends http://host:port,... --model-path <hf model dir>
 --trace-dir <run>/traces`` (``--model-path`` defaults to ``$TRAIN_MODEL_PATH`` or ``$SIMPLE_RUA_TOKENIZER``).
@@ -2224,7 +2224,7 @@ class TitoProxyEngine:
         req_max_tokens = int(req_max_tokens)
 
         # Asymmetric per-turn cap: protect Turn-1 xhigh planning (--turn1-max-tokens)
-        # while capping Turn-2+ rambling (--turn2-max-tokens) with ZERO edits to the harness.
+        # while capping Turn-2+ rambling (--turn2-max-tokens) with ZERO edits to the agent loop.
         # Key solely off `last_asst is None` (no prior assistant message in `messages`) so
         # transient Turn-1 upstream 5xx/timeout retries ALWAYS preserve the 16384 budget.
         is_turn1 = last_asst is None

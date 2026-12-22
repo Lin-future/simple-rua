@@ -86,7 +86,7 @@ if [[ "$QWEN4EXP" == "1" ]]; then
     if [[ "$DRY" == "1" ]]; then echo "# would write the view $VIEW" >&2
     else "$PY" "$(dirname "${BASH_SOURCE[0]}")/qwen4exp_view.py" "$MODEL" "$VIEW" >/dev/null; fi
     MODEL="$VIEW"
-    # with tools (as the harness always sends) these split thinking and tool calls correctly; a reply
+    # with tools (as the evaluation always sends) these split thinking and tool calls correctly; a reply
     # without a tool call lands in reasoning_content, because </think> is a special token
     REASONING_PARSER=qwen3-thinking TOOL_PARSER=qwen3_coder
 fi

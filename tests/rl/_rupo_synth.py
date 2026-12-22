@@ -1,6 +1,6 @@
 """Deterministic synthetic RUPO rollout groups for CPU tests (no simulator, no model).
 
-Each episode directory has the files the harness writes (result.json, strict_audit.json,
+Each episode directory has the files an episode writes (result.json, strict_audit.json,
 verb_trace.jsonl, judge_trace.jsonl, table_frame_audit.json, optional events.jsonl) plus a TITO
 trace, covering: strict wins, false ``finish``, native-only successes, turn-limit / truncation /
 budget / timeout endings, empty grasps, slips, wrong-object grasps, knocked distractors, repeated

@@ -14,15 +14,20 @@
 
 </div>
 
-**Simple-RUA** turns a general vision-language model into a robot-use agent with reinforcement learning alone. We trained [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) on 40 simulated LIBERO tasks for 82 H100-hours, with no SFT, no demonstrations and no robot data. The model looks through two cameras, thinks in plain text and calls one of nine general tools per turn. It now drives a real humanoid it has never seen, thinks half as much as before, and keeps its general skills.
+**What is the least a generalist model needs to become a strong and general robot-use agent?** We find that two things are enough: the model sees what each action did, and training tells it which action mattered.
 
-This repository holds everything behind those numbers: the agent harness, RU-Harness (system prompt, tools, perception, settled-success check), the LIBERO, LIBERO-PRO and LIBERO-Plus evaluation with the exact episode lists, and the RUPO training code with the three-stage recipe that produced the released weights.
+- **Tools report facts.** Our tools only measure and execute, with signals a real robot has, and hold no skill, planner or success check. With them alone, the base model [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) solves 45.6% of LIBERO.
+- **RUPO tells the model which action mattered.** Robot-Use Policy Optimization is reinforcement learning (RL) that focuses credit on the problems, turns and tokens that matter. With 82 H100-equivalent GPU-hours on 40 simulated LIBERO tasks, and no demonstrations, **Simple-RUA** reaches 68.1% with half the tokens.
+
+Trained on one simulated arm, it transfers zero-shot to an unseen simulator, a G1-D humanoid's digital twin and the real G1-D, and keeps its general, spatial and agentic abilities.
+
+This repository holds the tools (system prompt, tool definitions, perception and the Settled check), the LIBERO, LIBERO-PRO and LIBERO-Plus evaluation with the exact episode lists, and the RUPO training code with the three-stage recipe behind the released weights.
 
 <div align="center">
 
 | **82** | **0** | **−50%** | **3 / 3** |
 |:---:|:---:|:---:|:---:|
-| H100-hours of RL, end to end | SFT samples or demonstrations | thinking tokens on robot tasks | real-robot tasks solved zero-shot |
+| H100-equivalent GPU-hours of RL | demonstrations or skills | tokens per LIBERO episode | real-robot tasks completed zero-shot |
 
 </div>
 
@@ -38,82 +43,81 @@ This repository holds everything behind those numbers: the agent harness, RU-Har
 
 ## News
 
-- **2026-12-18**: weights ([OneTN/Simple-RUA](https://huggingface.co/OneTN/Simple-RUA)), RU-Harness, evaluation and RUPO training code released. Technical report coming soon.
+- **2026-12-18**: weights ([OneTN/Simple-RUA](https://huggingface.co/OneTN/Simple-RUA)), tools, evaluation and RUPO training code released. Technical report coming soon.
 
 ## Highlights
 
-- **Zero-shot sim-to-real.** Trained only on a simulated Franka arm, Simple-RUA drives a real Unitree G1-D it has never seen. In a head-to-head on three real tasks (drawer, stacking, two bins) it completes all three; Fast-RUA completes one and PEAR none.
-- **RU-Harness: tools report facts, the model decides.** Nine tools in one plain chat with standard tool calls, one action a turn, one line of facts back. The same calls drive a Franka arm, a two-arm robot and a real G1-D, and with this harness alone the base model already succeeds in 47.5% of LIBERO episodes.
-- **Half the thinking.** RL halves the base model's tokens per episode on all three LIBERO suites while success rises 22 to 30 points. It uses 41 to 53% fewer tokens than PEAR and succeeds 14 to 17 points more often.
-- **Successes that hold.** A win counts only if the goal still holds after the hand lets go and the scene stays still for 10 steps, and saying "done" too early costs reward. The model learns to check before it stops: 97% of its flagged LIBERO successes still hold after 10 still steps, against 72% for PEAR.
-- **Cheap.** The whole RL run took 32 H20 GPUs for 17.2 hours (≈ 82 H100-hours), 8× to 610× less than other robot-use agents report.
-- **General skills kept.** Math, spatial and agent benchmarks stay at the base model's level, and math and spatial answers use 27% fewer tokens.
+- **RL on LIBERO only.** Settled success rises by 22 to 30 points on LIBERO, LIBERO-PRO and LIBERO-Plus; the last two were never used in training.
+- **Zero-shot transfer.** On the unseen simulator RoboLab, Settled success rises from 20.8 to 35.8%. On the G1-D digital twin, Simple-RUA is the only agent compared that completes any episode (32.5%). On the real G1-D it completes all three tasks, Fast-RUA's 27B model one and PEAR none, with one run per task.
+- **Wins that hold.** A win counts only if the goal still holds once the scene settles. On LIBERO-PRO, Simple-RUA and PEAR raise the simulator's success flag about as often (67.2 and 66.7%), but their Settled success is 64.2 and 47.4%.
+- **Follow-through.** RL teaches the model to reach, recover and finish. Before RL, a token limit cuts off 47.1% of LIBERO episodes; after RL, none.
+- **Half the tokens.** 23.1K per LIBERO episode, down from 46.6K, and 41 to 53% fewer than PEAR across the LIBERO family.
+- **Little compute.** RL took 32 H20 GPUs for 17.2 hours, or 82 H100-equivalent GPU-hours: under 0.3% of the 30,000 to 50,000 that PEAR reports.
+- **General abilities kept.** General 90.7 (89.4 before RL), spatial 78.1 (78.4) and agentic 73.2 (71.6).
 
 ## Results
 
 <p align="center"><img src="assets/readme/results.png" alt="Success on LIBERO, the only training suite, and on five suites outside training, for Qwen4-35B-A3B, PEAR, Fast-RUA and Simple-RUA; general, spatial and agentic scores before and after RL" width="100%">
 <br><sub>Simple-RUA is trained on LIBERO only; the other five suites are zero-shot. Success is Settled, except RoboTwin 2.0 (flag). *Fast-RUA here is its SFT recipe on our base model; its own 27B release, trained with SFT and RL, is compared on the project page.</sub></p>
 
-Each agent runs in its own interface on the same tasks. LIBERO suites use 10× the official step limit, and the simulator is paused while the model thinks. **Flag** is the simulator's success flag; **Settled** also requires the goal to still hold after 10 still steps at the end of the episode.
+Each agent runs in its own interface on the same tasks. LIBERO suites use 10× the official step limit, and the simulator is paused while the model thinks. **Flag** counts the simulator's success flag at any step. **Settled**, our headline metric, checks once the episode has ended and the scene has settled for 10 more steps: the goal must still hold and every object must be at rest.
 
 | Benchmark | Qwen4-35B-A3B (before RL) | **Simple-RUA** |
 |---|:---:|:---:|
-| ***Training simulator*** | | |
+| ***In-Domain: the training suite*** | | |
 | LIBERO, 2,000 episodes · flag / Settled | 47.5 / 45.6 | **70.4 / 68.1** |
-| ***Perturbed, never trained on*** | | |
+| ***Intra-Simulator OOD: never trained on*** | | |
 | LIBERO-PRO, 1,590 episodes · flag / Settled | 44.1 / 42.2 | **67.2 / 64.2** |
 | LIBERO-Plus, 280 episodes · flag / Settled | 34.6 / 33.9 | **65.7 / 63.9** |
-| ***New simulators, official step limit*** | | |
+| ***Cross-Simulator OOD: official step limit*** | | |
 | RoboTwin 2.0, 500 episodes · flag / Settled | 31.2 / 28.0 | **35.8 / 28.8** |
 | RoboLab, 120 tasks · flag / Settled | 24.2 / 20.8 | **49.2 / 35.8** |
 | RoboDojo, 42 two-arm tasks · flag / Settled | 4.8 / 4.8 | **11.9 / 11.9** |
-| ***New robot, zero-shot*** | | |
-| G1-D humanoid digital twin, 40 trials · flag / Settled | 0.0 / 0.0 | **50.0 / 32.5** |
-| ***General ability, thinking on*** | | |
+| ***A new body: zero-shot*** | | |
+| G1-D humanoid digital twin, 40 episodes · flag / Settled | 0.0 / 0.0 | **50.0 / 32.5** |
+| ***General abilities, thinking on*** | | |
 | General (GSM8K, IFEval) | 89.4 | **90.7** |
-| Spatial understanding (7 benchmarks) | **78.4** | 78.1 |
-| Agent (ALFWorld, BFCL-v4 ×2, WebShop, τ²-bench) | 71.6 | **73.2** |
+| Spatial (7 benchmarks) | **78.4** | 78.1 |
+| Agentic (ALFWorld, BFCL-v4 ×2, WebShop, τ²-bench) | 71.6 | **73.2** |
 
-| Thinking per episode | Qwen4-35B-A3B | **Simple-RUA** |
+| Tokens per episode | Qwen4-35B-A3B | **Simple-RUA** |
 |---|:---:|:---:|
 | LIBERO | 46.6K | **23.1K** (−50%) |
 | LIBERO-PRO | 48.3K | **23.4K** (−52%) |
 | LIBERO-Plus | 49.5K | **23.3K** (−53%) |
 | 8 math and spatial benchmarks, per answer | 3,373 | **2,464** (−27%) |
 
-**Not memorized.** LIBERO-2000 covers all 50 start states of each task, and RL practiced on 44 of them. On the 6 it never saw (240 episodes, [`episodes/heldout240.jsonl`](episodes/heldout240.jsonl)), Simple-RUA settles 68.3% of episodes, as often as on the start states it practiced on (68.1%); the base model settles 42.9%.
+**Held-out start states.** RL never used start states 11–16 of any task. On those 240 episodes ([`episodes/heldout240.jsonl`](episodes/heldout240.jsonl)), Simple-RUA reaches 68.3% Settled success, against 68.1% on all 2,000; the base model reaches 42.9%.
 
 The [project page](https://lin-future.github.io/simple-rua/) compares Simple-RUA with Fast-RUA, PEAR and Neso on every benchmark.
 
 ## How it works
 
-Two pieces: **RU-Harness** lets a vision-language model act through nine tools, and **RUPO** teaches it to use them, in simulation only.
+The model operates the robot in a multi-turn conversation. The **tools** show it what each action did, and **RUPO** teaches it which action mattered.
 
 <p align="center"><img src="assets/readme/loop.webp" alt="The same call, gripper(close), with two readings. At 0.0 cm the model reasons that it missed the handle and reopens; at 3.1 cm it reasons that the grip likely holds and pulls" width="100%">
 <br><sub>The same call, two readings, two decisions (turns 46 and 53 of the drawer run).</sub></p>
 
-### RU-Harness (Robot-Use Harness)
+### The tools
 
 > **Tools report facts. The model decides.**
 
-| Accurate information | Reliable actions | Honest failure | *The rest is learned* |
-|---|---|---|---|
-| measured, with ± error; never guessed | IK and the robot's own controller | fails fast, says why, status first | *the plan, the checks, when to stop* |
-
-Because it stays this small, one set of calls drives three different robots, and RUPO learns the strategy. Positions are in centimeters, degrees and image points; there are no joint angles, robot-specific code, skills or task rules, and no tool says whether the task is done.
-
-| Observe | Act | Stop |
+| | Tools | What the model gets back |
 |---|---|---|
-| `perceive` · `locate` · `zoom` | `move_to` · `move_by` · `home` · `wait` · `gripper` | `finish` |
+| **Observe** | `perceive` · `locate` · `zoom` | 3D positions with error bars; if depth cannot support a value, the tool says so |
+| **Act** | `move_to` · `move_by` · `gripper` · `home` · `wait` | a receipt: how much of the motion was completed, and the cause of any shortfall |
+| **Stop** | `finish` | no verdict: the model judges for itself when the task is done |
+
+The tools use only what a real robot has: cameras, depth and joint readings. They hold no skill, planner or success check. The model decides which object to handle, where to move the hand, whether a grasp holds, how to recover from a failure and when the task is done. The same tools drive a Franka arm, a two-arm robot and a real G1-D.
 
 **Made for how LLMs call tools.** One plain chat with standard tool calls: serve a model with SGLang or vLLM and it plugs in.
 
-- **One plain chat.** An episode is one standard chat-completions conversation with the nine tool schemas. There are no helper models, repair calls or hidden prompts: `transcript.json` is everything the model saw.
+- **One plain chat.** An episode is one standard chat-completions conversation with the tool schemas. There are no helper models, repair calls or hidden prompts: `transcript.json` is everything the model saw.
 - **Append-only.** Nothing is edited, trimmed or reordered, and the model's thinking stays where it was written. Each request repeats the last one exactly and adds to it, so the server can reuse its prefix cache and RL trains on the exact tokens that were served.
 - **Lenient in, strict out.** Arguments are read by type: `[1, 2, 3]`, `"[1, 2, 3]"` and `"1, 2, 3"` are the same list. A wrong call gets `BAD_ARGS`, which names the argument and the valid choices, and the robot does not move.
 - **One action a turn.** Observe calls are free; at most one Act call runs per turn, so the model sees the result of every action before the next one. `finish` goes in a turn of its own.
-- **Facts back, status first.** Every reply starts with a status (`DONE`, `BLOCKED`, `STOPPED`, `SLIPPED`, `IK_FAIL`, ...) and gives measured values with error estimates. Tool messages are text; the turn's images follow in one user message.
-- **Honest by construction.** Tools see only what a real robot has: cameras, depth and its own joints. In simulation, a runtime guard raises an error if a tool reads object poses or the success check, and the judge runs only after the episode ends.
+- **Facts back, status first.** Every receipt starts with a status (`DONE`, `BLOCKED`, `STOPPED`, `SLIPPED`, `IK_FAIL`, ...) and gives measured values with error estimates. Tool messages are text; the turn's images follow in one user message.
+- **Real-robot signals only.** In simulation, a runtime guard raises an error if a tool reads object poses or the goal predicate. Success is judged only after the episode ends, and the verdict never reaches the model.
 
 ```python
 # the loop, in short (src/simple_rua/harness/loop/agent_loop.py)
@@ -129,7 +133,7 @@ for turn in range(max_turns):
 reward = judge(scene)                              # simulation only; never enters the chat
 ```
 
-The system prompt, the opening message and the nine schemas live in one frozen file, [`tool_contract.json`](src/simple_rua/harness/contract/tool_contract.json), and every episode records its hashes in `result.json`. To try another model, point RU-Harness at its server:
+The system prompt, the opening message and the tool schemas live in one frozen file, [`tool_contract.json`](src/simple_rua/harness/contract/tool_contract.json), and every episode records its hashes in `result.json`. To try another model, point `--llm-url` at its server:
 
 ```bash
 simple-rua run --task libero_goal_t3 --seed 11 --llm-url http://<host>:<port>/v1 --model <served model name>
@@ -137,12 +141,16 @@ simple-rua run --task libero_goal_t3 --seed 11 --llm-url http://<host>:<port>/v1
 
 ### RUPO (Robot-Use Policy Optimization)
 
-> **Wins must hold. Shorter wins score higher.**
+> **Training tells the model which action mattered.**
 
-Each RL step samples a group of tries on one scene. A try wins only if the goal still holds after the hand lets go and 10 still steps pass; saying "done" too early costs −0.30. Among wins, shorter ones score higher, and the update uses every token of every try, so a long failure is not averaged away.
+RUPO is group-relative RL in simulation. The Settled check is the only judge of success, and there are no demonstrations, reward model or critic. An episode of some twenty turns ends in a single pass or fail, which does not say which turn helped and which broke the task. RUPO therefore focuses its credit at three levels:
+
+- **Trajectory.** Problems the model rarely solves get more rollouts (12 instead of 8). Problems it has solved get only a 3-rollout probe, which is never trained on.
+- **Turn.** Each turn is credited by the progress that follows it. In the final stage, a failed grasp is also blamed on the turns that caused it: when an object slips, both the move that lost the grip and the close that made the grasp are charged.
+- **Token.** Tool-call tokens weigh three times as much as reasoning tokens, because only tool calls act on the robot.
 
 <p align="center"><img src="assets/readme/rupo.webp" alt="RUPO at three levels. Trajectory: rarely solved problems get 12 rollouts, often solved ones 3. Turn: a slip costs the pulling turn 0.12 and the grasp before it 0.06. Token: tool-call tokens weigh three times as much as reasoning tokens" width="100%">
-<br><sub>RUPO focuses training at three levels: the problems worth practicing, the turns that caused the outcome, and the tokens that move the robot.</sub></p>
+<br><sub>RUPO focuses credit at three levels. The slip penalty applies in the final stage (RL steps 101–120).</sub></p>
 
 <p align="center"><img src="assets/readme/training.png" alt="Left: LIBERO success against training time, 82 H100-equivalent GPU-hours for Simple-RUA and about 50,000 for PEAR. Right: over 120 RL steps, tokens per episode fall from 46.8K to 22.7K and the share of episodes cut off by a token limit falls from 44.5% to 0" width="100%">
 <br><sub>Left: success on 400 LIBERO episodes (flag); PEAR's hours are the ones its paper reports, its curve is read from Fast-RUA's Figure 5a, and the evaluation settings differ. Right: the same 400 episodes at nine checkpoints.</sub></p>
@@ -191,7 +199,7 @@ simple-rua check-env                                   # packages, simulator, mo
 simple-rua run --task libero_goal_t3 --seed 11         # one episode with the released settings
 ```
 
-Each episode folder holds `result.json` (outcome, turns, tokens), `strict_audit.json` (the settled check), `transcript.json` (everything the model saw and said) and the pictures it was shown.
+Each episode folder holds `result.json` (outcome, turns, tokens), `strict_audit.json` (the Settled check), `transcript.json` (everything the model saw and said) and the pictures it was shown.
 
 ## Reproducing the LIBERO results
 
@@ -207,19 +215,21 @@ simple-rua score episodes/libero2000.jsonl runs/libero2000                    # 
 | `libero2000.jsonl`: LIBERO Spatial, Object, Goal, Long × 50 start states | 2,000 | 70.4 / 68.1 | 47.5 / 45.6 |
 | `liberopro1590.jsonl`: LIBERO-PRO perturbations | 1,590 | 67.2 / 64.2 | 44.1 / 42.2 |
 | `liberoplus280.jsonl`: LIBERO-Plus perturbations | 280 | 65.7 / 63.9 | 34.6 / 33.9 |
-| `heldout240.jsonl`: the 6 start states RL never practiced on | 240 | 71.3 / 68.3 | 45.0 / 42.9 |
+| `heldout240.jsonl`: held-out start states 11–16 | 240 | 71.3 / 68.3 | 45.0 / 42.9 |
 
 Episodes are sampled at temperature 1.0, so a rerun lands within a few points of these numbers. We checked this with the code in this repository: a fresh run of `heldout240.jsonl` on two H100s (BF16 weights from the Hub, PyPI SGLang 1.0.0 with `--qwen4exp`, CPU rendering) scored **72.1 / 69.6**, all 240 episodes valid. The simulator is paused while the model thinks, so serving speed matters only through the 30-minute wall-clock budget per episode: keep about 15 episodes per model server, and give `--llm-url` several times to spread them over more servers.
 
 ## Training (RUPO)
 
-The released weights come from 120 RL steps in three stages, all from the base model, with no SFT. [`configs/rupo.yaml`](configs/rupo.yaml) holds every value of every stage; `python -m simple_rua.rl.config diff` prints what changes between them.
+The released weights come from 120 RL steps in three stages, starting from the base model, with no SFT. The training set holds 1,680 problems: 42 start states of each of the 40 LIBERO tasks. ([`configs/train_pool_libero40.json`](configs/train_pool_libero40.json) lists two more per task, marked `in_fixed_probe`, which are never trained on.) [`configs/rupo.yaml`](configs/rupo.yaml) holds every value of every stage; `python -m simple_rua.rl.config diff` prints what changes between them.
 
-| Stage | Steps | What changes |
-|---|:---:|---|
-| A | 1–90 | constant LR 1.5e-6, progress shaping over 45 turns, false-finish penalty |
-| B | 91–100 | cosine LR from 1e-6, tighter entropy guard and gradient clip |
-| C | 101–120 | grasp-quality terms (clean, empty, slipped, wrong object), larger camera views, longer budgets |
+| Stage | RL steps | What changes |
+|:---:|:---:|---|
+| 1 | 1–90 | constant learning rate 1.5e-6, realistic depth noise, graded reward, progress credit over the rest of the rollout |
+| 2 | 91–100 | learning rate 1.0e-6 with cosine decay, tighter gradient clipping and entropy guard |
+| 3 | 101–120 | ideal depth, two views tiled into one image, group-conditioned reward, blame for slips, empty closes and wrong-object grasps, a longer budget on LIBERO-Long |
+
+The code and configs call these stages `A`, `B` and `C`.
 
 ```bash
 # on every node of a 4-node x 8-GPU cluster (2 train + 2 rollout nodes), rollout nodes first
@@ -227,15 +237,15 @@ scripts/train/run_release_recipe.sh --role rollout --node-rank 0 --hosts hosts.t
 scripts/train/run_release_recipe.sh --role train   --node-rank 0 --hosts hosts.txt --root /shared/rupo
 ```
 
-Training needs a Qwen4-capable SGLang build for the rollouts (`SGLANG_PYTHON`), `pip install -e ".[train]"` on the train nodes, a directory every node mounts, and in the environment `TRAIN_MODEL_PATH` (the BF16 base model) and `ROLLOUT_MODEL_PATH` (the checkpoint SGLang serves for rollouts; we used its FP8 conversion, [`serving/fp8`](serving/fp8)), `SIMPLE_RUA_SGLANG_ADMIN_KEY` (any secret, for weight updates) and on the rollout master `EXTERNAL_SAM3_URLS`. The trainer is FSDP2 with full-parameter updates and a CPU optimizer; the scripts' headers and [`configs/topology/`](configs/topology/) document the roles, hosts file and memory needs. The reward and advantage code was checked against the original training code: on synthetic batches of stages A and C it gives the same rewards, advantages, token weights and loss masks, value for value ([`tests/rl/test_rupo_parity.py`](tests/rl/test_rupo_parity.py)).
+Training needs a Qwen4-capable SGLang build for the rollouts (`SGLANG_PYTHON`), `pip install -e ".[train]"` on the train nodes, a directory every node mounts, and in the environment `TRAIN_MODEL_PATH` (the BF16 base model) and `ROLLOUT_MODEL_PATH` (the checkpoint SGLang serves for rollouts; we used its FP8 conversion, [`serving/fp8`](serving/fp8)), `SIMPLE_RUA_SGLANG_ADMIN_KEY` (any secret, for weight updates) and on the rollout master `EXTERNAL_SAM3_URLS`. The trainer is FSDP2 with full-parameter updates and a CPU optimizer; the scripts' headers and [`configs/topology/`](configs/topology/) document the roles, hosts file and memory needs. The reward and advantage code was checked against the original training code: on synthetic batches of stages 1 and 3 it gives the same rewards, advantages, token weights and loss masks, value for value ([`tests/rl/test_rupo_parity.py`](tests/rl/test_rupo_parity.py)).
 
 ## Repository layout
 
 ```
 src/simple_rua/
-  harness/        system prompt and tool contract, the nine tools, geometry, the agent loop, one-episode entry point
+  harness/        the tools: system prompt and tool contract, geometry, the agent loop, one-episode entry point
   perception/     SAM 3 masks to cleaned 3-D object points, numbered mask overlays for perceive
-  envs/libero/    LIBERO / LIBERO-PRO / LIBERO-Plus adapter, warm simulator pool, settled-success check
+  envs/libero/    LIBERO / LIBERO-PRO / LIBERO-Plus adapter, warm simulator pool, Settled check
   eval/           manifest runner, scoring (flag / Settled), aggregation
   rl/             RUPO: orchestrator, rollout proxy, FSDP2 actor, rewards, advantage and loss options
 configs/          RUPO recipe (three stages), cluster topologies, the 40-task training pool
@@ -245,11 +255,11 @@ services/sam3/    SAM 3 segmentation service, installer, checkpoint download
 install/          simulator installers and checks
 third_party/      upstream pins and our patches (LIBERO, LIBERO-Plus and SAM 3 are downloaded, not included)
 scripts/train/    multi-node training launchers
-tests/            CPU tests for the harness, scoring and RUPO
+tests/            CPU tests for the tools, scoring and RUPO
 ```
 
 ```bash
-pip install -e ".[dev]" && pytest -q --ignore=tests/rl                          # harness, evaluation, scoring
+pip install -e ".[dev]" && pytest -q --ignore=tests/rl                          # tools, evaluation, scoring
 pip install torch safetensors orjson && OMP_NUM_THREADS=1 pytest -q tests/rl     # RUPO (CPU torch is enough)
 ```
 

@@ -1,4 +1,10 @@
-"""RUPO: the reinforcement-learning recipe that trained Simple-RUA.
+"""RUPO (Robot-Use Policy Optimization): the reinforcement learning that trained Simple-RUA.
+
+The Settled check is the only judge of success, and credit is focused at three levels:
+  trajectory     how many rollouts each problem gets and which groups are trained on (orchestrator)
+  turn           progress credit for each turn and, in stage C, blame for failed grasps (reward, dataset)
+  token          tool-call tokens weigh three times as much as reasoning tokens (dataset, ACTION_TOKEN_WEIGHT)
+Stages A, B and C are the paper's stages 1, 2 and 3 (RL steps 1-90, 91-100, 101-120).
 
 Modules:
   orchestrator   rollout scheduling (GRESO curriculum, carry-over buffer) and step dispatch

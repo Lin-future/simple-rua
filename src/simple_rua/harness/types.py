@@ -1,4 +1,4 @@
-"""Shared dataclasses and interfaces of the harness layers.
+"""Shared dataclasses and interfaces of the tool layers.
 
 Model-visible text formats come from the contract JSON (`receipt.format`,
 `receipt.hand_line`, `receipt.line_rules`); `ToolReceipt.format_text` renders exactly that grammar.

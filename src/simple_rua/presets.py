@@ -34,7 +34,7 @@ def step_limit_for(task: str, mult: int = 10) -> int:
     return 300 * mult
 
 
-#: model / harness settings shared by every benchmark of the release
+#: model / tool settings shared by every benchmark of the release
 RELEASE: dict[str, object] = {
     "sensor_mode": "ideal",  # exact depth; no wrist D405 model
     "render_backend": "mesa",  # CPU rendering through OSMesa
