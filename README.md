@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/readme/banner.jpg" alt="Simple-RUA: Efficiently Adapting Generalist Models for Robot-Use via RL. 82 H100-hours of RL, 0 SFT or demos, half the thinking. Trained on LIBERO, zero-shot on RoboTwin 2.0, a G1-D digital twin and a real G1-D." width="100%">
+<img src="assets/readme/hero.webp" alt="Simple-RUA. Tools report facts, the model decides. No demonstrations, no scripted skills. A humanoid robot opens a drawer." width="100%">
 
 <p>
 <b>Yuhuai Li</b><sup>1</sup> · <b>Mingxiao Li</b><sup>2</sup> · <b>Haoyuan Li</b><sup>3</sup> · <b>Wei Huang</b><sup>1</sup> · <b>Jiehong Lin</b><sup>1</sup> · <b>Yuxi Wei</b><sup>1</sup> · <b>Xiaojuan Qi</b><sup>1,✉</sup><br>
@@ -27,8 +27,13 @@ This repository holds everything behind those numbers: the agent harness, RU-Har
 </div>
 
 <p align="center">
-<img src="assets/readme/real_robot_grid.gif" alt="Simple-RUA on a real Unitree G1-D humanoid: opening a drawer, stacking blocks, sorting into two bins, writing on a whiteboard" width="85%">
-<br><sub>Zero-shot on a real Unitree G1-D humanoid: drawer, stacking, two bins, writing. Time-lapse; the speed-up is shown on each clip.</sub>
+<img src="assets/readme/drawer.webp" alt="Animation: Simple-RUA on a real Unitree G1-D opens a drawer, puts a green block in and closes it, in 84 turns. The tools' measurements are drawn on the video, next to the model's calls and its own words" width="100%">
+<br><sub>One 11-minute run on a real Unitree G1-D, zero-shot, as a time-lapse without the thinking pauses. The clock shows real time; calls, tool replies and quotes come from the run's log.</sub>
+</p>
+
+<p align="center">
+<img src="assets/readme/tasks.webp" alt="Three more real-robot runs: stacking two blocks on a plate, sorting two blocks into bins, writing CVMI on a whiteboard" width="100%">
+<br><sub>Three more zero-shot runs on the same robot. Time-lapse; the speed-up is shown on each clip.</sub>
 </p>
 
 ## News
@@ -46,7 +51,8 @@ This repository holds everything behind those numbers: the agent harness, RU-Har
 
 ## Results
 
-<p align="center"><img src="assets/readme/fig_results.png" alt="Tokens per episode and Settled success on LIBERO, LIBERO-PRO and LIBERO-Plus for Qwen4-35B-A3B, Simple-RUA, PEAR and Fast-RUA" width="100%"></p>
+<p align="center"><img src="assets/readme/results.png" alt="Success on LIBERO, the only training suite, and on five suites outside training, for Qwen4-35B-A3B, PEAR, Fast-RUA and Simple-RUA; general, spatial and agentic scores before and after RL" width="100%">
+<br><sub>Simple-RUA is trained on LIBERO only; the other five suites are zero-shot. Success is Settled, except RoboTwin 2.0 (flag). *Fast-RUA here is its SFT recipe on our base model; its own 27B release, trained with SFT and RL, is compared on the project page.</sub></p>
 
 Each agent runs in its own interface on the same tasks. LIBERO suites use 10× the official step limit, and the simulator is paused while the model thinks. **Flag** is the simulator's success flag; **Settled** also requires the goal to still hold after 10 still steps at the end of the episode.
 
@@ -58,14 +64,14 @@ Each agent runs in its own interface on the same tasks. LIBERO suites use 10× t
 | LIBERO-PRO, 1,590 episodes · flag / Settled | 44.1 / 42.2 | **67.2 / 64.2** |
 | LIBERO-Plus, 280 episodes · flag / Settled | 34.6 / 33.9 | **65.7 / 63.9** |
 | ***New simulators, official step limit*** | | |
-| RoboTwin 2.0, 500 episodes | 31.2 | **35.8** |
-| RoboLab, 120 tasks | 23.3 | **39.2** |
-| RoboDojo, 42 two-arm tasks | 4.8 | **11.9** |
+| RoboTwin 2.0, 500 episodes · flag / Settled | 31.2 / 28.0 | **35.8 / 28.8** |
+| RoboLab, 120 tasks · flag / Settled | 24.2 / 20.8 | **49.2 / 35.8** |
+| RoboDojo, 42 two-arm tasks · flag / Settled | 4.8 / 4.8 | **11.9 / 11.9** |
 | ***New robot, zero-shot*** | | |
-| G1-D humanoid digital twin, 40 trials | 0.0 | **50.0** |
+| G1-D humanoid digital twin, 40 trials · flag / Settled | 0.0 / 0.0 | **50.0 / 32.5** |
 | ***General ability, thinking on*** | | |
 | General (GSM8K, IFEval) | 89.4 | **90.7** |
-| Spatial understanding (7 benchmarks) | **78.5** | 78.2 |
+| Spatial understanding (7 benchmarks) | **78.4** | 78.1 |
 | Agent (ALFWorld, BFCL-v4 ×2, WebShop, τ²-bench) | 71.6 | **73.2** |
 
 | Thinking per episode | Qwen4-35B-A3B | **Simple-RUA** |
@@ -83,7 +89,8 @@ The [project page](https://lin-future.github.io/simple-rua/) compares Simple-RUA
 
 Two pieces: **RU-Harness** lets a vision-language model act through nine tools, and **RUPO** teaches it to use them, in simulation only.
 
-<p align="center"><img src="assets/readme/fig_how.png" alt="One turn of the agent loop: the model sees two camera views, thinks, calls one tool, reads a one-sentence reply, and the robot's own controller carries out the motion" width="100%"></p>
+<p align="center"><img src="assets/readme/loop.webp" alt="The same call, gripper(close), with two readings. At 0.0 cm the model reasons that it missed the handle and reopens; at 3.1 cm it reasons that the grip likely holds and pulls" width="100%">
+<br><sub>The same call, two readings, two decisions (turns 46 and 53 of the drawer run).</sub></p>
 
 ### RU-Harness (Robot-Use Harness)
 
@@ -134,7 +141,11 @@ simple-rua run --task libero_goal_t3 --seed 11 --llm-url http://<host>:<port>/v1
 
 Each RL step samples a group of tries on one scene. A try wins only if the goal still holds after the hand lets go and 10 still steps pass; saying "done" too early costs −0.30. Among wins, shorter ones score higher, and the update uses every token of every try, so a long failure is not averaged away.
 
-<p align="center"><img src="assets/readme/fig_training.png" alt="Over 120 RL steps on LIBERO-400, success rises from 49.8% to 72.0% and tokens per episode fall from 46.8K to 22.7K" width="100%"></p>
+<p align="center"><img src="assets/readme/rupo.webp" alt="RUPO at three levels. Trajectory: rarely solved problems get 12 rollouts, often solved ones 3. Turn: a slip costs the pulling turn 0.12 and the grasp before it 0.06. Token: tool-call tokens weigh three times as much as reasoning tokens" width="100%">
+<br><sub>RUPO focuses training at three levels: the problems worth practicing, the turns that caused the outcome, and the tokens that move the robot.</sub></p>
+
+<p align="center"><img src="assets/readme/training.png" alt="Left: LIBERO success against training time, 82 H100-equivalent GPU-hours for Simple-RUA and about 50,000 for PEAR. Right: over 120 RL steps, tokens per episode fall from 46.8K to 22.7K and the share of episodes cut off by a token limit falls from 44.5% to 0" width="100%">
+<br><sub>Left: success on 400 LIBERO episodes (flag); PEAR's hours are the ones its paper reports, its curve is read from Fast-RUA's Figure 5a, and the evaluation settings differ. Right: the same 400 episodes at nine checkpoints.</sub></p>
 
 ## Getting started
 
