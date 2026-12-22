@@ -36,7 +36,7 @@
     ['General', [
       ['GSM8K', 'grade-school math', 270.0, 240.7, 97.65, 97.57],
       ['IFEval', 'instruction following', 2124.9, 1784.5, 81.15, 83.73]]],
-    ['Spatial understanding', [
+    ['Spatial', [
       ['BLINK', 'visual perception', 3572.7, 2637.1, 80.69, 80.64],
       ['CV-Bench 2D', '2D relations', 847.8, 658.8, 85.95, 86.23],
       ['CV-Bench 3D', 'depth, distance', 866.5, 748.3, 97.25, 97.33],
@@ -44,7 +44,7 @@
       ['EmbSpatial', 'embodied spatial', 1109.6, 828.7, 83.21, 83.52],
       ['MMSI', 'multi-image spatial', 8961.3, 6486.2, 51.6, 51.4],
       ['MindCube', 'mental rotation', 7106.4, 5394.5, 82.67, 81.9]]],
-    ['Agent', [
+    ['Agentic', [
       ['ALFWorld', 'household text agent', 910.6, 754.1, 92.54, 91.79],
       ['BFCL-v4 single', 'function calling', 290.2, 265.8, 78.95, 78.4],
       ['BFCL-v4 multi', 'multi-turn calls', 6338.6, 4968.5, 53.25, 56.12],

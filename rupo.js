@@ -1,7 +1,7 @@
 /* ---------- RUPO: one RL step on one scene (schematic) ----------
    Time drives everything: t in [0, T) sets what is visible, so the scrubber can seek anywhere.
-   After the roll-out, one sparse reward is credited at three levels, and the view zooms with it:
-   ① trajectory: the eight tries as rows; ② turn: one win and one failure, turn by turn;
+   After the rollouts, credit is focused at three levels, and the view zooms with it:
+   ① trajectory: the eight rollouts as rows; ② turn: one win and one failure, turn by turn;
    ③ token: one turn, token by token. One short caption at a time. */
 (() => {
   const fig = document.getElementById('rupoFig');
@@ -16,18 +16,18 @@
   // stages: key, label, start, end, details (hover the badge)
   const LV = { tj: 'Trajectory', tu: 'Turn', tk: 'Token' };
   const PH = [
-    ['sample', 'Sample', 0, 3.0, 'Group size follows each scene’s recent pass rate: 8 tries, 12 when it is rarely won. Solved scenes get a 3-try probe that is not trained on; never-won scenes take at most 12% of the batch. After GRESO.'],
-    ['act', 'Act', 3.0, 8.0, 'Each reply is capped at 12K tokens (8K later), each try at 48K. Running out of tokens is a failure.'],
-    ['tj', 'Trajectory', 8.0, 26.2, 'Which tries to learn from. A win counts only if, after the end, the hand is open, 10 still steps pass, the objects are at rest and the goal still holds. Moving or knocking over another object costs −0.15 each, up to −0.30. A group with a win scores 1 or 0; a group with no win scores 0.45 × progress and is kept only if its tries got different distances (spread ≥ 0.11, at most 3 per batch). Every group weighs the same. Progress scoring from step 101, after Neso-RL.'],
-    ['tu', 'Turn', 26.2, 47.2, 'Which decisions earn credit. Each turn earns 0.45 × the progress it made, clipped to ±0.30. An empty grasp (−0.08) or a wrong-object grasp (−0.12) charges half to the move before; a slip (−0.12) charges the turn that closed the gripper. Finishing too early costs −0.30 and keeps the advantage ≤ −0.20. In failed tries, rambling turns cost up to −0.15 and repeats −0.10; a clean first grasp earns +0.10. Progress, blame and grasp terms from step 101.'],
-    ['tk', 'Token', 47.2, 60.7, 'Which tokens carry the update. Tool-call tokens weigh 3× thinking tokens, re-scaled so each chain keeps a mean weight of 1. Images and tool results are inputs and carry no loss. A failed try counts at most 1.25× the winners’ length (24,576 tokens if none wins). The baseline is the other tries’ reward, weighted by token mass. Wins shorter than the median gain up to +0.15.'],
-    ['update', 'Update', 60.7, 65.2, 'The token sum is divided by a constant L = 16,384, not by each try’s length (after Dr. GRPO). KL weight 0, MoE router frozen; the next batch is already being collected.'],
+    ['sample', 'Sample', 0, 3.0, 'Group size follows each problem’s recent success rate: 8 rollouts, 12 when it is rarely solved. Solved problems get a 3-rollout probe that is not trained on; never-solved problems take at most 12% of the batch. After GRESO.'],
+    ['act', 'Act', 3.0, 8.0, 'Each reply is capped at 12K tokens (8K later), each rollout at 48K. Running out of tokens is a failure.'],
+    ['tj', 'Trajectory', 8.0, 26.2, 'Which rollouts to learn from. A win counts only if, after the end, the hand is open, 10 still steps pass, the objects are at rest and the goal still holds. Moving or knocking over another object costs −0.15 each, up to −0.30. A group with a win scores 1 or 0; a group with no win scores 0.45 × progress and is kept only if its rollouts got different distances (spread ≥ 0.11, at most 3 per batch). Every group weighs the same. Progress scoring from step 101, after Neso-RL.'],
+    ['tu', 'Turn', 26.2, 47.2, 'Which decisions earn credit. Each turn earns 0.45 × the progress it made, clipped to ±0.30. An empty grasp (−0.08) or a wrong-object grasp (−0.12) charges half to the move before; a slip charges the move that lost the grip (−0.12) and the close that made the grasp (−0.06). Finishing too early costs −0.30 and keeps the advantage ≤ −0.20. In failed rollouts, rambling turns cost up to −0.15 and repeats −0.10; a clean first grasp earns +0.10. Progress, blame and grasp terms from step 101.'],
+    ['tk', 'Token', 47.2, 60.7, 'Which tokens carry the update. Tool-call tokens weigh 3× reasoning tokens, re-scaled so each chain keeps a mean weight of 1. Images and tool results are inputs and carry no loss. A failed rollout counts at most 1.25× the winners’ length (24,576 tokens if none wins). The baseline is the other rollouts’ reward, weighted by token mass. Wins shorter than the median gain up to +0.15.'],
+    ['update', 'Update', 60.7, 65.2, 'The token sum is divided by a constant L = 16,384, not by each rollout’s length (after Dr. GRPO). KL weight 0, MoE router frozen; the next batch is already being collected.'],
   ];
   const P = Object.fromEntries(PH.map(p => [p[0], p]));
   const HOLD = 2.0, T = P.update[3] + HOLD, RATE = 14;
   const TJ = P.tj[2], TU = P.tu[2], TK = P.tk[2], UP = P.update[2];
 
-  // eight tries: think units per turn; ev = turn credit [turn, kind, value, half back to the turn before]; p = progress of a failure
+  // eight rollouts: think units per turn; ev = turn credit [turn, kind, value, half back to the turn before]; p = progress of a failure
   const TRIES = [
     { th: [4, 3, 3, 2, 3], win: 1, ev: [[3, 'pg', 0.14], [5, 'pg', 0.2], [3, 'cg', 0.1]] },
     { th: [5, 4, 5, 3, 4, 3], win: 1, ev: [[2, 'bl', -0.12, 1], [4, 'pg', 0.14], [6, 'pg', 0.2]], why: 'turn 2 grasped the wrong object (half of that charge goes to turn 1); it let go, grasped the right one and won',
@@ -39,15 +39,15 @@
       sn: [{ g: [0.25, 0.55, 0.9], b: [0.25, 0] }, { g: [0.37, 0.04, 0.9], b: [0.25, 0] }, { g: [0.37, 0.04, 0.1], b: [0.25, 0] },
         { g: [0.25, 0, 0.55], b: [0.25, 0] }, { g: [0.5, 0.45, 0.55], b: [0.5, 0.45] }, { g: [0.6, 0.42, 0.9], b: [0.6, 0] }] },
     { th: [3, 3, 2, 3], win: 1, ev: [[2, 'pg', 0.14], [4, 'pg', 0.2], [2, 'cg', 0.1]], why: 'the shortest win of the group' },
-    { th: [9, 11, 12, 14, 13], win: 0, oot: 1, p: 0.2, ev: [[1, 'pg', 0.06], [2, 'rp', -0.15], [3, 'rp', -0.15]], why: 'turns 2 and 3 thought far longer than the group, and it ran out of tokens in turn 4; the try stays in the loss as a failure' },
-    { th: [5, 4, 4, 4, 3], win: 1, ko: 1, ev: [[3, 'pg', 0.14], [5, 'pg', 0.2]], why: 'it won, but knocked another object over on the way: the whole try is charged −0.15' },
+    { th: [9, 11, 12, 14, 13], win: 0, oot: 1, p: 0.2, ev: [[1, 'pg', 0.06], [2, 'rp', -0.15], [3, 'rp', -0.15]], why: 'turns 2 and 3 thought far longer than the group, and it ran out of tokens in turn 4; the rollout stays in the loss as a failure' },
+    { th: [5, 4, 4, 4, 3], win: 1, ko: 1, ev: [[3, 'pg', 0.14], [5, 'pg', 0.2]], why: 'it won, but knocked another object over on the way: the whole rollout is charged −0.15' },
     { th: [4, 4, 4, 4, 4, 4], win: 0, end: 1, p: 0.4, ev: [[1, 'pg', 0.08], [2, 'pg', 0.06], [4, 'rp', -0.1], [5, 'rp', -0.1], [6, 'rp', -0.1]], why: 'turns 4–6 repeat the turn before, and it ran out of turns' },
     { th: [4, 4, 3, 4, 4], win: 1, ev: [[3, 'pg', 0.14], [5, 'pg', 0.2], [3, 'cg', 0.1]] },
   ];
   const evAt = (e, row) => e.kind === 'pg' ? TU + 1.4 + 0.5 * (e.t - 1) + 0.12 * row : e.kind === 'bl' ? TU + 5.5 + 0.6 * (row - 1) : e.kind === 'ff' ? TU + 16.0 : TU + 16.4;
   const S0 = TU + 9.0;        // the close-up of the failure's last turn
   const ZT = [1, 2];          // the win and the failure the turn view zooms into
-  const ZK = [2, 4];          // the turn the token view zooms into: try 3, turn 4
+  const ZK = [2, 4];          // the turn the token view zooms into: rollout 3, turn 4
   const BUCKETS = [['always wins', 3, 0.85], ['sometimes', 8, 0.5], ['rarely', 12, 0.22], ['not yet', 8, 0]];
   const PICK = [1, 3];
 
@@ -71,7 +71,7 @@
     Z: { x0: 222, x1: 846, y0: 34, y1: 316, ph: 135, gap: 12, tw: 104, ty: 24, ly: 16, by: 21, bh: 50, base: 106, sc: 92, gp: 8, fs: 10.5 },
   };
 
-  // units of each try: 2 image units (look), th think units, 1 tool unit (act); a try that hits the wall is cut there
+  // units of each rollout: 2 image units (look), th think units, 1 tool unit (act); a rollout that hits the wall is cut there
   const layout = g => TRIES.map((tr, i) => {
     const units = [], turnX = []; let x = g.x0, cut = false;
     tr.th.forEach((k, ti) => {
@@ -89,7 +89,7 @@
   });
 
   // scores (schematic). Trajectory: win 1, fail 0, knock-over −0.15; advantage = own score vs the mean of the other 7.
-  // If no try had won: 0.45 × progress, compared among the failures. Token: failures weigh at most 1.25× the winners'
+  // If no rollout had won: 0.45 × progress, compared among the failures. Token: failures weigh at most 1.25× the winners'
   // length; the baseline is weighted by token mass; wins shorter than the median gain up to +0.15.
   const score = rows => {
     const wins = rows.filter(r => r.win), fails = rows.filter(r => !r.win), n = rows.length;
@@ -118,7 +118,7 @@
   const segEnd = k => k === PH.length - 1 ? T : PH[k][3];
   track.innerHTML = PH.map(([key, lab, a], k) => `<span class="rp-seg${LV[key] ? ` lv ${key}` : ''}" style="flex:${(segEnd(k) - a).toFixed(2)} 1 0px"><b><i>${LV[key] ? { tj: 'traj', tu: 'turn', tk: 'token' }[key] : k + 1}</i><em>${lab}</em></b></span>`).join('') + `<i class="rp-hd"></i>`;
   const head = track.querySelector('.rp-hd'), segs = [...track.querySelectorAll('.rp-seg')];
-  // the granularity ladder: the same try as one piece, cut into turns, cut into tokens; the current level lights
+  // the granularity ladder: the same rollout as one piece, cut into turns, cut into tokens; the current level lights
   const lad = fig.querySelector('.rp-lad');
   if (lad) {
     const cut = n => { const g = n > 1 ? (n > 8 ? 1.2 : 2.2) : 0, w = (62 - g * (n - 1)) / n; return [...Array(n)].map((_, k) => `<rect x="${(1 + k * (w + g)).toFixed(2)}" y="1" width="${w.toFixed(2)}" height="12" rx="${n > 8 ? 0.8 : 2.5}"/>`).join(''); };
@@ -148,14 +148,14 @@
     return { s: o, bx, bz, bs, ty, P0, gx, tip: tip - fl - ph };
   };
 
-  // ---------- the turn view: one try, its turns as blocks, the credit of each turn as a bar ----------
+  // ---------- the turn view: one rollout, its turns as blocks, the credit of each turn as a bar ----------
   const turnPanel = (r, j) => {
     const py = Z.y0 + j * (Z.ph + Z.gap), bx0 = Z.x0 + Z.tw + 10, bx1 = Z.x1 - 10, n = r.turnX.length;
     const bw = (bx1 - bx0 - Z.gp * (n - 1)) / n, bxOf = t => bx0 + (t - 1) * (bw + Z.gp), base = py + Z.base;
     const net = credits(r), labs = narrow ? r.zs : r.zl;
     const title = narrow
-      ? `<text class="rp-zti" x="${Z.x0 + 8}" y="${py + Z.ty}">Try ${r.i + 1} <tspan class="rp-zwl ${r.win ? 'ok' : 'x'}">${r.win ? '✓' : '✗'}</tspan> <tspan class="rp-zA ${r.A1 >= 0 ? 'p' : 'n'}">Â ${sgn(r.A1)}</tspan></text>`
-      : `<text class="rp-zti" x="${Z.x0 + 12}" y="${py + Z.ty}">Try ${r.i + 1} <tspan class="rp-zwl ${r.win ? 'ok' : 'x'}">${r.win ? '✓' : '✗'}</tspan></text>
+      ? `<text class="rp-zti" x="${Z.x0 + 8}" y="${py + Z.ty}">Rollout ${r.i + 1} <tspan class="rp-zwl ${r.win ? 'ok' : 'x'}">${r.win ? '✓' : '✗'}</tspan> <tspan class="rp-zA ${r.A1 >= 0 ? 'p' : 'n'}">Â ${sgn(r.A1)}</tspan></text>`
+      : `<text class="rp-zti" x="${Z.x0 + 12}" y="${py + Z.ty}">Rollout ${r.i + 1} <tspan class="rp-zwl ${r.win ? 'ok' : 'x'}">${r.win ? '✓' : '✗'}</tspan></text>
          <text class="rp-zA ${r.A1 >= 0 ? 'p' : 'n'}" x="${Z.x0 + 12}" y="${base + 5}">Â ${sgn(r.A1)}</text>`;
     let s = `<g class="rp-zpn ${r.win ? 'win' : 'fail'}"><rect class="rp-zbg" x="${Z.x0}" y="${py}" width="${Z.x1 - Z.x0}" height="${Z.ph}" rx="8"/>${title}
       <line class="rp-zbase" x1="${bx0 - 4}" x2="${bx1 + 4}" y1="${base}" y2="${base}"/>`;
@@ -210,7 +210,7 @@
     // weights: think ×1 and tool ×3, re-scaled to a mean of 1 over a chain that is mostly thinking (about 6% tool tokens)
     const mean = 0.94 + 3 * 0.06, wTh = 1 / mean, wAc = 3 / mean;
     let s = `<g class="rp-zp kp"><rect class="rp-zbg" x="${Z.x0}" y="${Z.y0}" width="${Z.x1 - Z.x0}" height="${Z.y1 - Z.y0}" rx="8"/>
-      <text class="rp-zti" x="${x0}" y="${Z.y0 + (narrow ? 16 : 26)}">Try ${r.i + 1} · turn ${ZK[1]}</text>
+      <text class="rp-zti" x="${x0}" y="${Z.y0 + (narrow ? 16 : 26)}">Rollout ${r.i + 1} · turn ${ZK[1]}</text>
       <line class="rp-zbase" x1="${x0}" x2="${x1}" y1="${base}" y2="${base}"/>`;
     let x = x0; const grp = {};
     toks.forEach(([k, w], j) => {
@@ -247,16 +247,16 @@
     });
     const tipOf = r => {
       const c = credits(r).map((v, j) => v ? `turn ${j + 1} ${sgn(v)}` : '').filter(Boolean).join(', ');
-      return `Try ${r.i + 1}: ${r.win ? `success in ${r.th.length} turns, still in place after it let go and 10 still steps` : 'failure'}${r.why ? `; ${r.why}` : ''}. Trajectory: R = ${r.R.toFixed(2)}, Â = ${sgn(r.A1)}.${c ? ` Turn credit: ${c}.` : ''} Token: Â = ${sgn(r.A2)}${r.bonus > 0.004 ? ` with the short-win bonus +${r.bonus.toFixed(2)}` : ''}${r.alpha < 0.995 ? `, weighed ×${r.alpha.toFixed(2)} by the failure length cap` : ''}.`;
+      return `Rollout ${r.i + 1}: ${r.win ? `success in ${r.th.length} turns, still in place after it let go and 10 still steps` : 'failure'}${r.why ? `; ${r.why}` : ''}. Trajectory: R = ${r.R.toFixed(2)}, Â = ${sgn(r.A1)}.${c ? ` Turn credit: ${c}.` : ''} Token: Â = ${sgn(r.A2)}${r.bonus > 0.004 ? ` with the short-win bonus +${r.bonus.toFixed(2)}` : ''}${r.alpha < 0.995 ? `, weighed ×${r.alpha.toFixed(2)} by the failure length cap` : ''}.`;
     };
-    let s = `<svg viewBox="0 ${narrow ? 6 : 12} ${G.W} ${G.H - (narrow ? 6 : 12)}" class="rp-sv${narrow ? ' nr' : ''}" role="img" aria-label="One RL step: eight tries on one scene act; the reward is credited to whole tries, then the view zooms into one win and one failure to credit each turn, then into one turn to weigh each token, and the policy is updated">
+    let s = `<svg viewBox="0 ${narrow ? 6 : 12} ${G.W} ${G.H - (narrow ? 6 : 12)}" class="rp-sv${narrow ? ' nr' : ''}" role="img" aria-label="One RL step: eight rollouts of one problem act; the reward is credited to whole rollouts, then the view zooms into one win and one failure to credit each turn, then into one turn to weigh each token, and the policy is updated">
       <defs><marker id="rpAr" viewBox="0 0 8 8" refX="6.5" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="rp-arh"/></marker>
       ${['p', 'n'].map(k => `<marker id="rpA${k}" viewBox="0 0 8 8" refX="5" refY="4" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="rp-amk ${k}"/></marker>`).join('')}</defs>`;
-    s += `<g class="rp-hdr"><text x="${narrow ? 6 : 0}" y="${narrow ? 20 : G.hdrY}">scenes, by win rate</text>${narrow ? '' : `<text x="${G.loss.x}" y="${G.hdrY}">policy</text>`}</g>`;
+    s += `<g class="rp-hdr"><text x="${narrow ? 6 : 0}" y="${narrow ? 20 : G.hdrY}">problems, by success rate</text>${narrow ? '' : `<text x="${G.loss.x}" y="${G.hdrY}">policy</text>`}</g>`;
     // scene pool
     s += BUCKETS.map(([lab, gN, w], b) => {
       const p = G.pool(b);
-      const tipText = b === 3 ? `Scenes it has not solved yet: ${gN} tries each, together at most 12% of the batch.` : `Scenes it ${b ? `wins ${lab}` : 'always wins'}: ${gN} tries each.`;
+      const tipText = b === 3 ? `Problems it has not solved yet: ${gN} rollouts each, together at most 12% of the batch.` : `Problems it ${b ? `solves ${lab}` : 'always solves'}: ${gN} rollouts each.`;
       return `<g class="rp-bk b${b}${b === PICK[0] ? ' pk' : ''}" data-tip="${esc(tipText)}">
         <rect class="rp-hit" x="${p.x - 4}" y="${p.ly - 12}" width="${narrow ? 86 : 152}" height="46" rx="6"/>
         <text class="rp-bl" x="${p.x}" y="${p.ly}">${lab}</text>
@@ -264,8 +264,8 @@
         <text class="rp-g" x="${p.gx}" y="${p.gy}">×${gN}${b === 3 ? `<tspan class="rp-gs"> ≤12%</tspan>` : ''}</text></g>`;
     }).join('');
     s += `<path class="rp-conn" d="${G.conn}" marker-end="url(#rpAr)"/>`;
-    // ① the row view: the eight tries
-    s += `<g class="rp-rv"><g class="rp-hdr"><text class="rp-h8" x="${G.x0}" y="${G.hdrY}">8 tries on one scene</text>
+    // ① the row view: the eight rollouts
+    s += `<g class="rp-rv"><g class="rp-hdr"><text class="rp-h8" x="${G.x0}" y="${G.hdrY}">8 rollouts of one problem</text>
 <text x="${G.R}" y="${G.hdrY}" text-anchor="middle" class="c3">R</text><text class="rp-wift" x="${G.x0}" y="${G.hdrY}">if none had won</text><text x="${G.A}" y="${G.hdrY}" text-anchor="middle" class="c4">Â</text></g>`;
     if (!narrow) s += `<path class="rp-brk" d="M222,${G.rowY(0) + 2} L214,${G.rowY(0) + 2} L214,${G.rowY(7) + G.rh - 2} L222,${G.rowY(7) + G.rh - 2}"/>`;
     s += `<line class="rp-wall" x1="${G.wall}" x2="${G.wall}" y1="${G.rowY(0) - 8}" y2="${G.rowY(7) + G.rh + 6}"/><text class="rp-wl" x="${G.wall}" y="${G.wallLab}" text-anchor="middle">48K-token budget</text>`;
@@ -286,7 +286,7 @@
       const noteX = r.oot ? G.wall - 4 : r.endX + 22, noteY = r.oot ? y - 3 : cy + 3.5, hx = r.hx, chk = !r.oot && !r.end, fh = narrow ? 6 : 8;
       const flag = chk ? `<g class="rp-flag"><line x1="${hx - 3}" x2="${hx - 3}" y1="${cy + fh - 1}" y2="${cy - fh}"/><path d="M${hx - 3},${cy - fh} l${narrow ? 7 : 10},${fh * 0.45} l-${narrow ? 7 : 10},${fh * 0.45} z"/></g>` : '';
       const dots = chk ? `<g class="rp-dots">${[...Array(10)].map((_, k) => `<rect x="${(hx + (narrow ? 7 : 11) + k * (narrow ? 3.2 : 6.2)).toFixed(1)}" y="${cy - (narrow ? 3 : 4)}" width="${narrow ? 2.2 : 4}" height="${narrow ? 6 : 8}" rx="1"/>`).join('')}</g>` : '';
-      // ② the whole try as one block on the score line: where it sits is its reward R, the arrow from the mean is Â
+      // ② the whole rollout as one block on the score line: where it sits is its reward R, the arrow from the mean is Â
       const pr = G.rh / 2, PW = A.pw;
       const scv = `<g class="rp-scv" style="display:none">
         ${r.p != null ? `<rect class="rp-trl" x="${ax(0)}" y="${y + G.rh - 1}" width="0" height="4" rx="2"/><text class="rp-pct" x="${ax(r.p)}" y="${y - 3}" text-anchor="middle">${Math.round(r.p * 100)}%</text>` : ''}
@@ -310,10 +310,10 @@
     ZP = ZT.map((i, j) => turnPanel(ROWS[i], j));
     s += `<g class="rp-zp tp">${ZP.map(p => p.s).join('')}</g>` + tokenPanel();
     s += `<g class="rp-zp sp"><rect class="rp-zbg" x="${Z.x0}" y="${Z.y0}" width="${Z.x1 - Z.x0}" height="${Z.y1 - Z.y0}" rx="8"/>
-      <text class="rp-zti" x="${Z.x0 + (narrow ? 8 : 20)}" y="${Z.y0 + (narrow ? 16 : 26)}">Try ${ROWS[ZT[1]].i + 1} · turn 6 <tspan class="rp-zwl x">✗</tspan></text><g class="rp-snb"></g></g>`;
+      <text class="rp-zti" x="${Z.x0 + (narrow ? 8 : 20)}" y="${Z.y0 + (narrow ? 16 : 26)}">Rollout ${ROWS[ZT[1]].i + 1} · turn 6 <tspan class="rp-zwl x">✗</tspan></text><g class="rp-snb"></g></g>`;
     // the policy side
     const L = G.loss, M = G.model;
-    s += `<g class="rp-loss" data-tip="Every token of every try adds its weighted term; the sum is divided by a constant L = 16,384 tokens, so a long try is not averaged away.">
+    s += `<g class="rp-loss" data-tip="Every token of every rollout adds its weighted term; the sum is divided by a constant L = 16,384 tokens, so a long rollout is not averaged away.">
         <rect class="rp-box" x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="6"/><rect class="rp-fill" x="${L.x}" y="${L.y}" width="${L.w}" height="${L.h}" rx="6"/>
         <text class="rp-bt" x="${L.x + L.w / 2}" y="${L.y + 21}" text-anchor="middle">token-sum loss</text>
         <text class="rp-bs" x="${L.x + L.w / 2}" y="${L.y + 38}" text-anchor="middle">Σ over tokens ÷ L</text></g>
@@ -353,7 +353,7 @@
     const kb = ZP[ZT.indexOf(ZK[0])].turns[ZK[1] - 1].rect, rt = ROWS[ZK[0]].turnX[ZK[1] - 1];
     const lb = ZP[1].turns[5].rect;
     FR = [[TU, rowsBox, area, 'tu'], [S0, lb, area, 'tu'], [S0 + 6.0, area, lb, 'tu'], [TK, kb, area, 'tk'], [TK + 5.5, area, [rt[0] - 3, G.rowY(ZK[0]) - 3, rt[1] - rt[0] + 6, G.rh + 6], 'tk']];
-    // ratio filter: a few thinking tokens get dropped in the update (fixed, so every replay matches)
+    // ratio filter: a few reasoning tokens get dropped in the update (fixed, so every replay matches)
     U.forEach((o, i) => o.us.forEach((el, k) => { if ((i * 37 + k * 11) % 47 === 5 && o.r.units[k].kind === 'think') el.classList.add('dr'); }));
     measure(); last = -1; focK = null; draw(t, true);
   };
@@ -377,7 +377,7 @@
       svg.dataset.ph = ph[0]; fig.dataset.ph = ph[0];
       sub.innerHTML = subOf(ph);
     }
-    // focus: the tries a caption is about stay bright
+    // focus: the rollouts a caption is about stay bright
     const f = FOCUS.find(([a, c]) => win(x, a, c)), fk = f ? f.join('|') : '';
     if (fk !== focK) { focK = fk; svg.classList.toggle('fo', !!f); U.forEach((o, i) => o.g.classList.toggle('fx', !!f && f[2].includes(i))); }
     // sample: tiles appear, the picked scene lights, the connector draws
@@ -397,14 +397,14 @@
       const done = n >= r.len && x >= a0, tEnd = a0 + r.delay + r.len / RATE;
       o.g.classList.toggle('done', done);
       o.g.classList.toggle('hit', !!r.oot && done && x < tEnd + 1.2);
-      // ① a try that said "done" lets go and waits 10 still steps, then it is judged
+      // ① a rollout that said "done" lets go and waits 10 still steps, then it is judged
       const cs = TJ + 0.5 + 0.12 * r.i, nd = o.dots.length ? Math.max(0, Math.min(10, Math.floor((x - cs) / 0.12) + 1)) : 0;
       if (nd !== o.nd) { o.dots.forEach((d, j) => d.classList.toggle('on', j < nd)); o.nd = nd; }
       o.g.classList.toggle('fl', x >= TJ + 0.15 + 0.06 * r.i);
       o.g.classList.toggle('ck', x >= cs && x < cs + (o.dots.length ? 1.3 : 0));
       o.g.classList.toggle('res', x >= (o.dots.length ? cs + 1.3 : TJ + 0.3));
-      // ② each try shrinks into one block that slides to its reward on the score line; the mean drops in; arrows from it are Â.
-      //    If no try had won, the wins step aside and the failures slide out by how far they got.
+      // ② each rollout shrinks into one block that slides to its reward on the score line; the mean drops in; arrows from it are Â.
+      //    If no rollout had won, the wins step aside and the failures slide out by how far they got.
       const sh = ease((x - TJ - 3.6 - 0.05 * r.i) / 0.9) - ease((x - WIF1 - 0.04 * r.i) / 0.9);
       const pos = r.win ? 1 - (r.ko ? 0.15 * ease((x - TJ - 5.3) / 0.7) : 0) : r.p * ease((x - TJ - 11.8 - 0.1 * r.fk) / 1.0);
       o.g.classList.toggle('sc', sh > 0.1);

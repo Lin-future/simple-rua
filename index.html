@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simple-RUA: Efficiently Adapting Generalist Models for Robot-Use via RL</title>
+<title>Simple-RUA: How Little a Generalist Needs to Become a Robot-Use Agent</title>
 <meta name="author" content="Yuhuai Li, Mingxiao Li, Haoyuan Li, Wei Huang, Jiehong Lin, Yuxi Wei, Xiaojuan Qi">
-<meta name="description" content="A robot-use agent trained with RL only, in 82 H100-hours of simulation. Zero-shot on a real humanoid, with half the thinking of its base model.">
+<meta name="description" content="What is the least a generalist needs? See what each action did, and learn which action mattered. 82 H100-equivalent GPU-hours of RL on LIBERO; zero-shot on a real humanoid.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lin-future.github.io/simple-rua/">
-<meta property="og:title" content="Simple-RUA: Efficiently Adapting Generalist Models for Robot-Use via RL">
-<meta property="og:description" content="A robot-use agent trained with RL only, in 82 H100-hours of simulation. Zero-shot on a real humanoid, with half the thinking of its base model.">
+<meta property="og:title" content="Simple-RUA: How Little a Generalist Needs to Become a Robot-Use Agent">
+<meta property="og:description" content="What is the least a generalist needs? See what each action did, and learn which action mattered. 82 H100-equivalent GPU-hours of RL on LIBERO; zero-shot on a real humanoid.">
 <meta property="og:image" content="https://lin-future.github.io/simple-rua/media/og_card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Simple-RUA on a real G1-D humanoid: drawer, stacking, two bins, writing">
+<meta property="og:image:alt" content="Simple-RUA: tools report facts, the model decides. A humanoid robot opens a drawer.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Simple-RUA: Efficiently Adapting Generalist Models for Robot-Use via RL">
-<meta name="twitter:description" content="A robot-use agent trained with RL only, in 82 H100-hours of simulation. Zero-shot on a real humanoid, with half the thinking of its base model.">
+<meta name="twitter:title" content="Simple-RUA: How Little a Generalist Needs to Become a Robot-Use Agent">
+<meta name="twitter:description" content="What is the least a generalist needs? See what each action did, and learn which action mattered. 82 H100-equivalent GPU-hours of RL on LIBERO; zero-shot on a real humanoid.">
 <meta name="twitter:image" content="https://lin-future.github.io/simple-rua/media/og_card.jpg">
 <script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,17 +34,17 @@
 <header class="top wide">
   <a class="mark" href="#">Simple-RUA</a>
   <nav class="scroll">
-    <a href="#real">Real robot</a><a href="#thinkless">Thinks less</a><a href="#cost">Cost</a><a href="#how">How it works</a><a href="#case">Self-correction</a><a href="#results">Results</a><a href="#ablation">Ablations</a><a href="#cite">Cite</a>
+    <a href="#real">Real robot</a><a href="#thinkless">Thinks less</a><a href="#cost">Cost</a><a href="#how">How it works</a><a href="#case">Self-correction</a><a href="#results">Results</a><a href="#ablation">Variants</a><a href="#cite">Cite</a>
   </nav>
 </header>
 <nav class="rail" id="rail" aria-label="Sections"><span class="ind"></span></nav>
 
 <section class="wide hero">
   <h1 class="ld">Simple-RUA</h1>
-  <p class="ptitle ld">Efficiently Adapting Generalist Models for Robot-Use via RL</p>
+  <p class="ptitle ld">How Little a Generalist Needs to Become a Robot-Use Agent</p>
   <p class="authors ld"><span>Yuhuai Li<sup>1</sup></span><span>Mingxiao Li<sup>2</sup></span><span>Haoyuan Li<sup>3</sup></span><span>Wei Huang<sup>1</sup></span><span>Jiehong Lin<sup>1</sup></span><span>Yuxi Wei<sup>1</sup></span><span>Xiaojuan Qi<sup>1<span class="cor" title="Corresponding author">✉</span></sup></span></p>
   <p class="affil ld"><span><sup>1</sup>The University of Hong Kong</span><span><sup>2</sup>Horizon Robotics</span><span><sup>3</sup>Zhejiang University</span><span><sup>✉</sup>Corresponding author</span></p>
-  <p class="dek ld">82 H100-hours of RL in simulation.<br>Zero-shot on a real humanoid.</p>
+  <p class="dek ld">82 H100-equivalent GPU-hours of RL in simulation.<br>Zero-shot on a real humanoid.</p>
   <div class="btns ld">
     <a class="btn solid" href="https://huggingface.co/OneTN/Simple-RUA" target="_blank" rel="noopener">Weights</a><a class="btn" href="https://github.com/Lin-future/simple-rua" target="_blank" rel="noopener">Code</a><span class="btn soon" aria-disabled="true" title="Coming soon">Report<small>soon</small></span><a class="btn" href="#cite">BibTeX</a>
   </div>
@@ -56,12 +56,12 @@
 </section>
 
 <section class="col headmeta">
-  <aside class="sn wideonly ld" id="sn1h"><b>1</b>550 H20 GPU-hours (32 H20 × 17.2 h, rollouts and updates) ÷ 6.69, the H100/H20 ratio Neso uses.</aside>
+  <aside class="sn wideonly ld" id="sn1h"><b>1</b>550 H20 GPU-hours (32 H20 × 17.2 h, rollouts and updates) ÷ 6.68, the ratio of the two GPUs’ peak BF16 throughput.</aside>
   <div class="spec ld">
-    <div><b>82</b><span>H100-eq hours<a class="fn" href="#sn1h" id="r1">1</a></span><small>entire RL run</small></div>
+    <div><b>82</b><span>H100-eq GPU-hours<a class="fn" href="#sn1h" id="r1">1</a></span><small>entire RL run</small></div>
     <div><b>0</b><span>SFT or demos</span><small>RL only, from base</small></div>
     <div><b>1</b><span>interface</span><small>same on every robot</small></div>
-    <div><b>4</b><span>real-robot tasks</span><small>zero-shot on G1-D</small></div>
+    <div><b>3 / 3</b><span>real-robot tasks</span><small>completed zero-shot on G1-D</small></div>
   </div>
   <p class="byline ld">Qwen4-35B-A3B + RL only · 40 LIBERO tasks · 120 RL steps · December 2026</p>
 </section>
@@ -86,7 +86,7 @@
 
 <section class="col" id="thinkless">
   <h2 class="rv">Half the thinking on robot tasks</h2>
-  <p class="rv">RL halves the base model’s thinking on three LIBERO suites while success climbs 22 to 30 points. It uses 41 to 53% fewer tokens than PEAR, yet succeeds 14 to 17 points more often. Here a success counts only if the goal still holds 10 still steps later. General questions get shorter too: 27% fewer tokens at the same score, while PEAR thinks 39% longer than the model it started from and Fast-RUA loses 2.8 points.</p>
+  <p class="rv">RL halves the base model’s thinking on three LIBERO suites while success climbs 22 to 30 points. It uses 41 to 53% fewer tokens than PEAR, yet its Settled success is 14 to 17 points higher: a success counts only if the goal still holds once the scene settles. General questions get shorter too: 27% fewer tokens at the same score, while PEAR thinks 39% longer than the model it started from and Fast-RUA loses 2.8 points.</p>
 </section>
 
 <section class="wide">
@@ -102,14 +102,14 @@
 </section>
 
 <section class="col" id="cost">
-  <h2 class="rv">82 H100-hours. Zero robot data.</h2>
-  <p class="rv">Training compute across robot agents, to scale.<sup class="snr" data-sn="2"><a href="#fn1">2</a></sup><span class="sn" id="fn1"><b>2</b>H100-equivalent GPU-hours as each paper reports them. Fast-RUA's SFT stage reports no compute; PEAR's is its public release, about 50,000 as run (an estimated 30,000 with MTP).</span></p>
+  <h2 class="rv">82 GPU-hours of RL. No demonstrations.</h2>
+  <p class="rv">Training compute across robot agents in H100-equivalent GPU-hours, to scale.<sup class="snr" data-sn="2"><a href="#fn1">2</a></sup><span class="sn" id="fn1"><b>2</b>H100-equivalent GPU-hours as each paper reports them. Fast-RUA's SFT stage reports no compute; PEAR's is its public release, about 50,000 as run (an estimated 30,000 with MTP).</span></p>
   <div class="waffle rv" id="waffle"></div>
 </section>
 
 <section class="col" id="how">
   <h2 class="rv">How it works</h2>
-  <p class="rv">Two pieces: <b>tools</b> through which a vision-language model acts on the robot, and <b>RUPO</b>, which trains it in simulation, crediting one sparse reward at three levels: tries, turns and tokens.</p>
+  <p class="rv">Two pieces: <b>tools</b> through which a vision-language model acts on the robot, and <b>RUPO</b>, which trains it in simulation. The tools show the model what each action did; RUPO teaches it which action mattered.</p>
   <h3 class="sub rv">Tools report facts. The model decides.</h3>
   <div class="lp-core rv">
     <div><b>Accurate information</b><span>measured, with ± error; never guessed</span></div>
@@ -170,11 +170,11 @@
     <div class="rp-key lp-key"><span class="look">sees</span><span class="think">thinks</span><span class="act">tool call</span><span class="pre">sent again: prefix cache</span><span class="new">new this turn</span></div>
     <div class="rp-ctl"><button class="hplay" id="hwPlay" type="button">Pause</button><div class="rp-track" tabindex="0" role="slider" aria-label="Scrub through one turn of the tool loop" aria-valuemin="0"></div></div>
     <div class="rp-obj lp-obj">
-      <span class="rp-eq"><i tabindex="0" data-hl="append" data-tip="One append-only message list is the whole episode. Nothing is edited, trimmed or reordered, so each request repeats the last one exactly and adds to it: the server can reuse its prefix cache, and RL trains on the exact tokens that were served.">chat</i> <span class="op">←</span> chat <span class="op">+</span> <i tabindex="0" data-hl="call" data-tip="One standard chat-completions request per turn, with the nine tool schemas. The reply is kept verbatim, thinking included. No helper models, no repair calls, no hidden prompts.">llm(chat, tools)</i> <span class="op">+</span> <i tabindex="0" data-hl="reply" data-tip="Every call returns one line of facts: a status, then measurements with error estimates. At most one call per turn moves the robot.">receipts(≤ 1 action)</i></span>
+      <span class="rp-eq"><i tabindex="0" data-hl="append" data-tip="One append-only message list is the whole episode. Nothing is edited, trimmed or reordered, so each request repeats the last one exactly and adds to it: the server can reuse its prefix cache, and RL trains on the exact tokens that were served.">chat</i> <span class="op">←</span> chat <span class="op">+</span> <i tabindex="0" data-hl="call" data-tip="One standard chat-completions request per turn, with the tool schemas. The reply is kept verbatim, thinking included. No helper models, no repair calls, no hidden prompts.">llm(chat, tools)</i> <span class="op">+</span> <i tabindex="0" data-hl="reply" data-tip="Every call returns one line of facts: a status, then measurements with error estimates. At most one call per turn moves the robot.">receipts(≤ 1 action)</i></span>
       <span class="rp-kl" tabindex="0" data-hl="end" data-tip="The episode ends when the model calls finish, or when a budget runs out. No tool says whether the task is done: the model judges.">until finish</span>
     </div>
     <div class="lp-foot">
-      <div class="hwzero"><span data-tip="perceive, locate, zoom · move_to, move_by, home, wait · gripper · finish. On two-arm robots the same calls take arm = left, right or both.">9 tools</span><span data-tip="Observing is free; at most one Act call per turn, so every action's result is seen before the next one.">≤ 1 action a turn</span><span data-tip="No hidden prompts, no repair calls, no continuations, no helper models: the chat is everything the model saw.">0 hidden calls</span><span data-tip="Tools never read object poses or the success check; in simulation a runtime guard enforces it.">0 simulator truth</span></div>
+      <div class="hwzero"><span data-tip="Observing is free; at most one Act call per turn, so every action's result is seen before the next one.">≤ 1 action a turn</span><span data-tip="No hidden prompts, no repair calls, no continuations, no helper models: the chat is everything the model saw.">0 hidden calls</span><span data-tip="Tools never read object poses or the success check; in simulation a runtime guard enforces it.">0 simulator truth</span></div>
       <p class="lp-api" data-tip="A server that speaks the OpenAI chat-completions API with tool calls, such as SGLang or vLLM. The client also sends their sampling and thinking switches and asks for token ids. Set --llm-url and --model, and SIMPLE_RUA_LLM_API_KEY if the server needs a key."><code>simple-rua run --llm-url … --model …</code><span>OpenAI-compatible: SGLang, vLLM</span></p>
     </div>
     <div class="rp-tip" role="tooltip"></div>
@@ -184,43 +184,43 @@
 
 <section class="col">
   <h3 class="sub rv">RUPO <small class="fullname">Robot-Use Policy Optimization</small></h3>
-  <p class="lp-deck rv">One sparse reward, credited at three levels.</p>
+  <p class="lp-deck rv">Credit focused at three levels: trajectory, turn and token.</p>
 </section>
 
 <section class="wide">
   <figure class="fig rupo rv" id="rupoFig">
-    <div class="fighead"><span><b>RUPO</b> · one RL step, one scene</span><span class="rp-lad" aria-label="credit at three levels, coarse to fine: trajectory, turn, token"></span></div>
+    <div class="fighead"><span><b>RUPO</b> · one RL step, one problem</span><span class="rp-lad" aria-label="credit at three levels, coarse to fine: trajectory, turn, token"></span></div>
     <p class="rp-sub"></p>
     <div class="rp-svg"></div>
     <div class="rp-key"><span class="look">sees</span><span class="think">thinks</span><span class="act">tool call</span><span class="tc">turn credit</span><span class="ap">Â &gt; 0</span><span class="an">Â &lt; 0</span></div>
     <div class="rp-ctl"><button class="hplay" id="rpPlay" type="button">Pause</button><div class="rp-track" tabindex="0" role="slider" aria-label="Scrub through one RL step" aria-valuemin="0"></div></div>
     <div class="rp-obj">
-      <span class="rp-eq">J(θ) = <i tabindex="0" data-hl="L" data-tip="L is a constant 16,384 tokens, so a long try is not averaged away.">1/L</i> Σ<sub>g,i,t</sub> <i tabindex="0" data-hl="cap" data-tip="Failure length cap: a failed try weighs at most 1.25× the winners' length.">α<sub>i</sub></i> · <i tabindex="0" data-hl="w" data-tip="Tool-call tokens ×3, thinking tokens ×1.">w<sub>t</sub></i> · <i tabindex="0" data-hl="rho" data-tip="Train/rollout probability ratio; tokens outside [0.5, 2] are dropped.">ρ̃<sub>i,t</sub></i> · <i tabindex="0" data-hl="A" data-tip="Leave-one-out advantage plus the per-turn credit. A try scores a win only if the goal still holds after the hand lets go and 10 still steps.">Â<sub>i,t</sub></i></span>
+      <span class="rp-eq">J(θ) = <i tabindex="0" data-hl="L" data-tip="L is a constant 16,384 tokens, so a long rollout is not averaged away.">1/L</i> Σ<sub>g,i,t</sub> <i tabindex="0" data-hl="cap" data-tip="Failure length cap: a failed rollout weighs at most 1.25× the winners' length.">α<sub>i</sub></i> · <i tabindex="0" data-hl="w" data-tip="Tool-call tokens ×3, reasoning tokens ×1.">w<sub>t</sub></i> · <i tabindex="0" data-hl="rho" data-tip="Train/rollout probability ratio; tokens outside [0.5, 2] are dropped.">ρ̃<sub>i,t</sub></i> · <i tabindex="0" data-hl="A" data-tip="Leave-one-out advantage plus the per-turn credit. A rollout scores a win only if the goal still holds after the hand lets go and 10 still steps.">Â<sub>i,t</sub></i></span>
       <span class="rp-kl">β<sub>KL</sub> = 0</span>
     </div>
     <div class="rp-foot"><div class="hwzero"><span>0 SFT</span><span>0 demos</span><span>0 robot data</span></div>
-          <div class="hwsteps"><div style="flex:100"><b>steps 1–100</b><small>70 H100-hours</small></div><div style="flex:20"><b>101–120</b><small>12</small></div></div>
-          <p class="hwtotal"><b>120</b> RL steps · 32 H20 GPUs · 17.2 hours · <b>≈ 82</b> H100-hours</p></div>
+          <div class="hwsteps"><div style="flex:100"><b>steps 1–100</b><small>70 GPU-hours</small></div><div style="flex:20"><b>101–120</b><small>12</small></div></div>
+          <p class="hwtotal"><b>120</b> RL steps · 32 H20 GPUs · 17.2 hours · <b>82</b> H100-eq GPU-hours</p></div>
     <div class="rp-tip" role="tooltip"></div>
-    <figcaption>Schematic: one scene, eight tries; a real step runs about 128 tries on 16 scenes. Hover anything for details.</figcaption>
+    <figcaption>Schematic: one problem, eight rollouts; a real step trains on 16 such groups. Hover anything for details.</figcaption>
   </figure>
 </section>
 
 <section class="col">
-  <p class="rv">What 120 RL steps do: success 49.8% → 72.0%, tokens per episode halved, timeouts gone.<sup class="snr" data-sn="3"><a href="#sn5">3</a></sup><span class="sn" id="sn5"><b>3</b>On LIBERO at 10× steps, where 44.5% of Qwen4-35B-A3B’s episodes hit the token limit. A bigger budget does not close the gap: with doubled context it reaches 55.5% at 68K tokens per episode, against 72.0% at 22.7K for Simple-RUA.</span></p>
+  <p class="rv">What 120 RL steps do: flag success 49.8% → 72.0%, tokens per episode halved, no episode cut off by a token limit.<sup class="snr" data-sn="3"><a href="#sn5">3</a></sup><span class="sn" id="sn5"><b>3</b>On LIBERO at 10× steps, where 44.5% of Qwen4-35B-A3B’s episodes hit the token limit. A bigger budget does not close the gap: with doubled context it reaches 55.5% at 68K tokens per episode, against 72.0% at 22.7K for Simple-RUA.</span></p>
 </section>
 
 <section class="wide">
   <figure class="fig rv" id="sigFig">
     <div class="fighead">
       <span>Over training, LIBERO</span>
-      <div class="seg" id="sigToggle" role="group" aria-label="Right chart"><button data-m="tok" class="on">Tokens</button><button data-m="oob">Timeouts</button></div>
+      <div class="seg" id="sigToggle" role="group" aria-label="Right chart"><button data-m="tok" class="on">Tokens</button><button data-m="oob">Cut-offs</button></div>
     </div>
     <div class="duo">
       <svg id="sigA" class="chart" role="img" aria-label="Success rises from 49.8% for Qwen4-35B-A3B to 72.0% for Simple-RUA"></svg>
-      <svg id="sigB" class="chart" role="img" aria-label="Tokens per episode fall from 46.8K to 22.7K; timeouts fall from 44.5% to zero"></svg>
+      <svg id="sigB" class="chart" role="img" aria-label="Tokens per episode fall from 46.8K to 22.7K; token-limit cut-offs fall from 44.5% to zero"></svg>
     </div>
-    <figcaption>LIBERO checkpoints (10× step budget, native success). Hover any point for values.</figcaption>
+    <figcaption>LIBERO checkpoints (400 episodes, 10× the official step limit, flag success). Hover any point for values.</figcaption>
   </figure>
 </section>
 
@@ -260,7 +260,7 @@
 
 <section class="col" id="case">
   <h2 class="rv">It catches its own mistakes</h2>
-  <p class="rv">The longest real run, uncut: 84 turns on a robot and a cabinet it has never seen. It explains each setback in its own words and fixes it, and it checks before it says done.</p>
+  <p class="rv">The longest real run, uncut: 84 turns on a robot and a cabinet it has never seen. It explains each setback in its own words and fixes it, and it checks before it calls finish.</p>
 </section>
 
 <section class="wide player rb rv" id="player">
@@ -311,7 +311,7 @@
 
 <section class="wide">
   <figure class="fig rv">
-    <div class="fighead"><span>Qwen4-35B-A3B ○ → Simple-RUA ●, success %</span><span class="axislab" id="dbAxis"></span></div>
+    <div class="fighead"><span>Qwen4-35B-A3B ○ → Simple-RUA ●, Settled success %</span><span class="axislab" id="dbAxis"></span></div>
     <div class="dumb" id="dumb"></div>
     <figcaption>LIBERO at 10× the official step limit. General rows: thinking on.</figcaption>
   </figure>
@@ -319,7 +319,7 @@
 
 <section class="col">
   <h3 class="sub rv">A success must hold</h3>
-  <p class="rv">The simulator’s success flag can fire while the hand still grips the object. <b>Settled</b> waits 10 still steps after the end; the goal must still hold. RUPO trains on this check, made stricter: the hand must let go first, and saying “done” too early costs that turn. So the model learns to look again before it stops.</p>
+  <p class="rv">The simulator’s success flag can fire while the hand still grips the object. <b>Settled</b> lets the scene settle for 10 more steps after the end: the goal must still hold and every object must be at rest. RUPO trains on this check, made stricter: the hand must also have let go, and calling finish too early costs that turn.</p>
 </section>
 
 <section class="wide">
@@ -328,7 +328,7 @@
     <div class="hlost" id="hLost"></div>
     <div class="hmx" id="hMx"></div>
     <div class="htl" id="hTl" role="slider" aria-label="Clip time" tabindex="0"><div class="hseg" id="hSeg"></div><i class="hph" id="hPh"></i></div>
-    <figcaption>Fast-RUA’s harness ends the episode at the flag: 1,764 of the 27B model’s 1,793 LIBERO successes end with the gripper still closed. Fast-RUA tiles replay one such episode per task from its logged actions, then open the gripper and wait 10 still steps; Simple-RUA tiles replay its own log, where it lets go by itself before the same 10 steps.</figcaption>
+    <figcaption>Fast-RUA’s evaluation ends the episode at the flag: 1,764 of the 27B model’s 1,793 LIBERO successes end with the gripper still closed. Fast-RUA tiles replay one such episode per task from its logged actions, then open the gripper and wait 10 still steps; Simple-RUA tiles replay its own log, where it lets go by itself before the same 10 steps.</figcaption>
   </figure>
 </section>
 
@@ -342,18 +342,18 @@
 
 <section class="wide">
   <div class="tblwrap rv"><table class="main" id="mainTbl"></table></div>
-  <p class="cap rv">Success, %; — not run; small number: points lost to Settled. General, spatial and agent scores with thinking on. * Neso has no step limit of its own; its runs are cut at the limit afterwards.</p>
+  <p class="cap rv">Success, %; — not run; small number: points lost to Settled. General, spatial and agentic scores with thinking on. * Neso has no step limit of its own; its runs are cut at the limit afterwards.</p>
 </section>
 
 
 <section class="col" id="ablation">
-  <h2 class="rv">What matters</h2>
-  <p class="rv">Training runs from the same base model, each with part of RUPO changed.</p>
+  <h2 class="rv">Variants of the recipe</h2>
+  <p class="rv">Four training runs from the same base model, compared at a matched 60 RL steps.</p>
 </section>
 
 <section class="wide">
   <figure class="fig ab rv" id="abFig">
-    <div class="fighead"><span>RUPO ablations · LIBERO at 10× steps · 8 general benchmarks, thinking on</span><span class="ab-key"><i class="on"></i> on <i class="off"></i> off</span></div>
+    <div class="fighead"><span>RUPO variants · 400 LIBERO episodes at 10× the official step limit</span></div>
     <div class="ab-mx" id="abMx"></div>
     <ol class="ab-finds" id="abFinds"></ol>
     <figcaption id="abCap"></figcaption>
@@ -363,7 +363,7 @@
 <section class="col" id="cite">
   <h2 class="rv">Cite</h2>
   <div class="code rv"><button class="copy" data-for="bib">Copy</button><pre id="bib"><code><span class="bl">@misc{li2026simplerua,
-</span><span class="bl">  title  = {{Simple-RUA}: Efficiently Adapting Generalist Models for Robot-Use via {RL}},
+</span><span class="bl">  title  = {{Simple-RUA}: How Little a Generalist Needs to Become a Robot-Use Agent},
 </span><span class="bl">  author = {Li, Yuhuai and Li, Mingxiao and Li, Haoyuan and Huang, Wei and Lin, Jiehong and Wei, Yuxi and Qi, Xiaojuan},
 </span><span class="bl">  year   = {2026},
 </span><span class="bl">  url    = {https://lin-future.github.io/simple-rua}

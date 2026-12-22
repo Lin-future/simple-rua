@@ -17,22 +17,22 @@ const SUCC = [49.75, 59.5, 59.25, 67.5, 71.0, 69.0, 71.0, 70.5, 72.0];
 const TOK = [46.8, 44.6, 33.9, 28.4, 25.6, 22.0, 22.2, 22.3, 22.7];
 const OOB = [44.5, 13.8, 1.75, 0.5, 0.25, 0, 0, 0, 0];
 const DUMB = [
-  ['In-domain'],
-  ['LIBERO-2000', 'four suites, 2,000 episodes', 47.45, 70.4],
-  ['Perturbed'],
-  ['LIBERO-PRO', 'objects, layouts, instructions', 44.1, 67.2],
-  ['LIBERO-Plus', 'cameras, lighting, noise', 34.6, 65.7],
-  ['New simulators'],
-  ['RoboTwin 2.0', 'different simulator, 500 episodes', 31.2, 35.8],
-  ['RoboLab', 'different task suite', 23.3, 39.2],
-  ['RoboDojo', 'two-arm robot, 42 tasks', 4.76, 11.9],
-  ['New robots'],
-  ['G1-D digital twin', 'humanoid, tall bin, 40 trials', 0, 50],
+  ['In-Domain'],
+  ['LIBERO-2000', 'four suites, 2,000 episodes', 45.6, 68.1],
+  ['Intra-Simulator OOD'],
+  ['LIBERO-PRO', 'objects, layouts, instructions', 42.2, 64.2],
+  ['LIBERO-Plus', 'cameras, lighting, noise', 33.9, 63.9],
+  ['Cross-Simulator OOD'],
+  ['RoboTwin 2.0', 'different simulator, 500 episodes', 28.0, 28.8],
+  ['RoboLab', 'unseen simulator, 120 tasks', 20.8, 35.8],
+  ['RoboDojo', 'two-arm robot, 42 tasks', 4.8, 11.9],
+  ['A new body'],
+  ['G1-D digital twin', 'humanoid, sorting into bins, 40 episodes', 0, 32.5],
   ['Real G1-D', 'Unitree humanoid', null, null, 'media/drawer_poster.jpg', '84 turns, uncut, see the run above'],
-  ['General & Agent'],
-  ['General', 'GSM8K and IFEval, average', 89.4, 90.65],
-  ['Spatial understanding', '7 benchmarks, average', 78.45, 78.15],
-  ['Agent', '5 agent benchmarks, average', 71.57, 73.16]
+  ['General abilities'],
+  ['General', 'GSM8K and IFEval, average', 89.4, 90.7],
+  ['Spatial', '7 benchmarks, average', 78.4, 78.1],
+  ['Agentic', '5 benchmarks, average', 71.6, 73.2]
 ];
 const COMPUTE = [  // [name, H100-eq GPU-hours (solid), trained on, recipe, class, full total if only part is solid]
   ['Simple-RUA', 82, 'LIBERO only', 'RL only', 'us'],
@@ -44,7 +44,7 @@ const COMPUTE = [  // [name, H100-eq GPU-hours (solid), trained on, recipe, clas
 const TABLE = [
   ['LIBERO-2000', 'native, 10× steps', '47.5', '70.8'], ['LIBERO-2000', 'native, official steps', '25.9', '38.4'],
   ['LIBERO-PRO', 'native, 10× steps', '44.2', '67.5'], ['LIBERO-Plus', 'native, 10× steps', '34.6', '65.7'],
-  ['RoboLab-120', 'native', '23.3', '39.2'], ['RoboTwin val-100', 'success', '33', '44'],
+  ['RoboLab-120', 'native', '24.2', '49.2'], ['RoboTwin val-100', 'success', '33', '44'],
   ['RoboDojo-42', 'wins', '2', '5'], ['G1-D twin, tall bin', 'success', '0/40', '20/40'],
   ['8 reasoning benchmarks', 'macro average', '80.85', '80.57'], ['Tokens per reasoning question', 'mean', '3,373', '2,464'],
   ['Tokens per LIBERO episode', 'mean', '46.6K', '23.1K'], ['τ²-bench, 278 tasks', 'pass@1', '85.61', '85.97'],
@@ -67,8 +67,7 @@ const revealIO = canIO ? new IntersectionObserver(es => {
 const whenShown = (el, fn) => { onShow.set(el, fn); if (!canIO) { el.classList.add('in'); fn(); } };
 $$('.rv').forEach(el => canIO ? revealIO.observe(el) : el.classList.add('in'));
 
-/* ---------- harness board ---------- */
-/* ---------- the nine tools: one animated card each ---------- */
+/* ---------- the tools: one animated card each ---------- */
 const HAND = (cls = '') => `<g class="hand ${cls}"><rect x="-13" y="-16" width="26" height="9" rx="2.5" class="wr"/><rect x="-12" y="-7" width="6" height="16" rx="2" class="fl"/><rect x="6" y="-7" width="6" height="16" rx="2" class="fr"/></g>`;
 const FRAME = '<rect class="frm" x="6" y="6" width="128" height="84" rx="7"/>';
 const PIC = {
@@ -144,9 +143,9 @@ $('#tools').innerHTML = TOOLS.flatMap(([g, gname, list]) => list.map(([t]) => ({
 const sigA = $('#sigA'), sigB = $('#sigB');
 let modeB = 'tok', sigLive = false;
 const CFG = {
-  succ: { vals: SUCC, lo: 40, hi: 80, ticks: [40, 50, 60, 70, 80], f: v => v + '%', title: 'Success, %', ends: ['49.8%', '72.0%'] },
+  succ: { vals: SUCC, lo: 40, hi: 80, ticks: [40, 50, 60, 70, 80], f: v => v + '%', title: 'Flag success, %', ends: ['49.8%', '72.0%'] },
   tok: { vals: TOK, lo: 15, hi: 50, ticks: [20, 30, 40, 50], f: v => v + 'K', title: 'Tokens generated per episode', ends: ['46.8K', '22.7K'] },
-  oob: { vals: OOB, lo: 0, hi: 50, ticks: [0, 10, 20, 30, 40, 50], f: v => v + '%', title: 'Timeouts, % of episodes', ends: ['44.5%', '0%'] },
+  oob: { vals: OOB, lo: 0, hi: 50, ticks: [0, 10, 20, 30, 40, 50], f: v => v + '%', title: 'Cut off by a token limit, % of episodes', ends: ['44.5%', '0%'] },
 };
 const ptColor = i => i === STEPS.length - 1 ? 'var(--best)' : `color-mix(in oklab, var(--g1), var(--g2) ${Math.round(i / (STEPS.length - 2) * 100)}%)`;
 const pill = (x, y, txt, fill, anchor = 'middle') => {
@@ -277,20 +276,20 @@ const NA = 'na';
 // settled = strict_settled10_no_release on the 10x runs (numbers.json *__10x__settled10, *__10x_capped__settled10 for Neso, *__settled10_10x for Plus ours/base)
 const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opts.settle: third column is the settle check only
   ['LIBERO family', ''],
-  ['LIBERO', '4 suites, 2,000 episodes', { ours: [38.4, 70.4, 68.1], base: [25.9, 47.45, 45.55], frq4: [73.6, 81.55, 76.15], b27: [18.4, 60.25, 55.4], fr27: [88.8, 89.65, 83.4], pear: [71.95, 74.75, 53.8], neso: [0.55, 22.55, 19.8] }, { star: 'neso' }],
+  ['LIBERO', '4 suites, 2,000 episodes', { ours: [38.4, 70.4, 68.1], base: [25.9, 47.45, 45.551], frq4: [73.6, 81.551, 76.151], b27: [18.4, 60.25, 55.4], fr27: [88.8, 89.65, 83.4], pear: [71.95, 74.75, 53.8], neso: [0.55, 22.55, 19.8] }, { star: 'neso' }],
   ['LIBERO-PRO', 'perturbed objects, layouts, tasks · 1,590', { ours: [36.29, 67.23, 64.21], base: [23.46, 44.09, 42.2], frq4: [66.98, 76.6, 71.38], b27: [19.56, 56.54, 52.58], fr27: [82.14, 85.09, 77.74], pear: [62.83, 66.73, 47.36], neso: [0.13, 18.55, 16.54] }, { star: 'neso', seen: ['frq4', 'fr27'] }],
   ['LIBERO-Plus', 'cameras, lighting, noise · 280', { ours: [29.64, 65.71, 63.93], base: [17.14, 34.64, 33.93], frq4: [71.43, 80.71, 75.36], b27: [18.57, 59.29, 55.0], fr27: [84.64, 85.71, 81.43], pear: [60.71, 63.93, 47.86], neso: [0.36, 17.86, 14.29] }, { star: 'neso' }],
-  ['New simulators', 'official step limit · small: Settled'],
+  ['Cross-Simulator OOD', 'official step limit · small: Settled'],
   ['RoboTwin 2.0', '50 tasks × 10 · 500', { ours: [35.8, NA, 28.8], base: [31.2, NA, 28.0], frq4: [40.8, NA, 40.8], b27: [35.2, NA, 35.2], fr27: [47.2, NA, 47.2], pear: [4.0, NA, 4.0], neso: [11.0, NA, 11.0] }, { one: true, settle: true, seen: ['frq4', 'fr27'] }],
-  ['RoboLab', 'validation tasks · 120', { ours: [39.17, NA, 35.0], base: [23.33, NA, 12.5], frq4: [44.17, NA, 29.17], b27: [30.83, NA, 20.0], fr27: [50.83, NA, 34.17], pear: [19.17, NA, 10.0], neso: [17.5, NA, 6.67] }, { one: true, settle: true }],
+  ['RoboLab', 'validation tasks · 120', { ours: [49.17, NA, 35.83], base: [24.17, NA, 20.83], frq4: [44.17, NA, 29.17], b27: [30.83, NA, 20.0], fr27: [50.83, NA, 34.17], pear: [19.17, NA, 10.0], neso: [17.5, NA, 6.67] }, { one: true, settle: true }],
   ['RoboDojo', 'all native tasks · 42', { ours: [11.9, NA, 11.9], base: [4.76, NA, 4.76], frq4: [9.52, NA, 9.52], b27: [4.76, NA, 4.76], fr27: [23.81, NA, 23.81], pear: [4.76, NA, 4.76], neso: [2.38, NA, 2.38] }, { one: true, settle: true, seen: ['frq4', 'fr27', 'pear'] }],
-  ['New robot', 'zero-shot for every model · small: Settled'],
+  ['A new body', 'zero-shot for every model · small: Settled'],
   ['G1-D digital twin', 'humanoid arm, tall bin · 40', { ours: [50, NA, 32.5], base: [0, NA, 0], frq4: [0, NA, 0], b27: [2.5, NA, 2.5], fr27: [0, NA, 0], pear: [0, NA, 0], neso: [0, NA, 0] }, { one: true, settle: true, note: { fr27: 'tipped the bin in all 40' } }],
   ['General', 'score, thinking on'],
   ['GSM8K', 'grade-school math', { ours: [97.57, NA, NA], base: [97.65, NA, NA], frq4: [97.04, NA, NA], b27: [97.42, NA, NA], fr27: [97.5, NA, NA], pear: [98.03, NA, NA], neso: [97.57, NA, NA] }, { one: true }],
   ['IFEval', 'instruction following', { ours: [83.73, NA, NA], base: [81.15, NA, NA], frq4: [75.79, NA, NA], b27: [90.94, NA, NA], fr27: [88.54, NA, NA], pear: [92.98, NA, NA], neso: [91.68, NA, NA] }, { one: true }],
   ['Average', '2 benchmarks', { ours: [90.65, NA, NA], base: [89.4, NA, NA], frq4: [86.42, NA, NA], b27: [94.18, NA, NA], fr27: [93.02, NA, NA], pear: [95.5, NA, NA], neso: [94.62, NA, NA] }, { one: true, avg: true }],
-  ['Spatial understanding', 'score, thinking on'],
+  ['Spatial', 'score, thinking on'],
   ['BLINK', 'visual perception', { ours: [80.64, NA, NA], base: [80.69, NA, NA], frq4: [70.49, NA, NA], b27: [75.33, NA, NA], fr27: [72.54, NA, NA], pear: [75.28, NA, NA], neso: [74.75, NA, NA] }, { one: true }],
   ['CV-Bench 2D', '2D spatial relations', { ours: [86.23, NA, NA], base: [85.95, NA, NA], frq4: [85.12, NA, NA], b27: [84.98, NA, NA], fr27: [85.95, NA, NA], pear: [85.05, NA, NA], neso: [85.4, NA, NA] }, { one: true }],
   ['CV-Bench 3D', 'depth and distance', { ours: [97.33, NA, NA], base: [97.25, NA, NA], frq4: [95.25, NA, NA], b27: [95.58, NA, NA], fr27: [95.75, NA, NA], pear: [95.83, NA, NA], neso: [95.42, NA, NA] }, { one: true }],
@@ -298,8 +297,8 @@ const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opt
   ['EmbSpatial', 'embodied spatial', { ours: [83.52, NA, NA], base: [83.21, NA, NA], frq4: [82.72, NA, NA], b27: [83.82, NA, NA], fr27: [82.97, NA, NA], pear: [84.7, NA, NA], neso: [83.74, NA, NA] }, { one: true }],
   ['MMSI', 'multi-image spatial', { ours: [51.4, NA, NA], base: [51.6, NA, NA], frq4: [40.2, NA, NA], b27: [46.7, NA, NA], fr27: [43.2, NA, NA], pear: [47.6, NA, NA], neso: [48.4, NA, NA] }, { one: true }],
   ['MindCube', 'mental rotation and views', { ours: [81.9, NA, NA], base: [82.67, NA, NA], frq4: [60.67, NA, NA], b27: [75.81, NA, NA], fr27: [63.33, NA, NA], pear: [74.38, NA, NA], neso: [76.38, NA, NA] }, { one: true }],
-  ['Average', '7 benchmarks', { ours: [78.15, NA, NA], base: [78.45, NA, NA], frq4: [70.31, NA, NA], b27: [75.42, NA, NA], fr27: [72.25, NA, NA], pear: [75.44, NA, NA], neso: [75.37, NA, NA] }, { one: true, avg: true }],
-  ['Agent', 'score, thinking on'],
+  ['Average', '7 benchmarks', { ours: [78.146, NA, NA], base: [78.446, NA, NA], frq4: [70.31, NA, NA], b27: [75.42, NA, NA], fr27: [72.249, NA, NA], pear: [75.44, NA, NA], neso: [75.37, NA, NA] }, { one: true, avg: true }],
+  ['Agentic', 'score, thinking on'],
   ['ALFWorld Unseen', 'household text agent', { ours: [91.79, NA, NA], base: [92.54, NA, NA], frq4: [85.82, NA, NA], b27: [91.79, NA, NA], fr27: [72.39, NA, NA], pear: [91.04, NA, NA], neso: [92.54, NA, NA] }, { one: true }],
   ['BFCL-v4 Single-Turn', 'function calling', { ours: [78.4, NA, NA], base: [78.95, NA, NA], frq4: [80.52, NA, NA], b27: [82.1, NA, NA], fr27: [82.61, NA, NA], pear: [82.47, NA, NA], neso: [82.7, NA, NA] }, { one: true }],
   ['BFCL-v4 Multi-Turn', 'multi-turn function calling', { ours: [56.12, NA, NA], base: [53.25, NA, NA], frq4: [54.5, NA, NA], b27: [62.12, NA, NA], fr27: [64.5, NA, NA], pear: [62.5, NA, NA], neso: [60.75, NA, NA] }, { one: true }],
@@ -315,7 +314,7 @@ const MAIN = [  // values from site_data/numbers.json; [1×, 10×, Settled]; opt
   hd += `<tr class="trn">${MODELS.map(([k, , , t]) => `<th colspan="3" class="g0${k === 'ours' ? ' us' : ''}"><span>trained on</span>${t}</th>`).join('')}</tr>`;
   hd += '<tr class="cols">' + MODELS.map(([k]) => ['1×', '10×', 'Settled'].map((h, j) => `<th class="${j ? '' : 'g0'}${k === 'ours' ? ' us' : ''}">${h}</th>`).join('')).join('') + '</tr></thead>';
   // general, spatial and agent rows fold into their averages until asked for
-  const DET = new Set(['General', 'Spatial understanding', 'Agent']);
+  const DET = new Set(['General', 'Spatial', 'Agentic']);
   let bd = '<tbody>', sec = '';
   for (const r of MAIN) {
     if (r.length <= 2 && typeof r[1] !== 'object') {
@@ -652,12 +651,12 @@ document.getElementById('reflect') && fetch('data/reflect_stack.json').then(r =>
     if (!TS.length) return;
     wrap.hidden = false;
     // scoreboard: real-robot tasks finished (these uncut runs) + G1-D digital twin trials (main table)
-    const TWIN = { ours: '20/40', fr27: '0/40', pear: '0/40' };
+    const TWIN = { ours: '13/40', fr27: '0/40', pear: '0/40' };
     const agents = TS[0].D.runs.map(r => ({ key: r.key, name: r.name, sub: r.sub }));
     $('#cmpScore').innerHTML = agents.map(g => {
       const won = TS.filter(x => (x.D.runs.find(r => r.key === g.key) || {}).ok).length;
       return `<div class="csb ${g.key === 'ours' ? 'us' : ''}"><b class="csn">${esc(g.name)}</b>
-        <div class="csv"><span><em>${won}/${TS.length}</em><small>real-robot tasks done</small></span><span><em>${TWIN[g.key] || '—'}</em><small>digital-twin trials</small></span></div></div>`;
+        <div class="csv"><span><em>${won}/${TS.length}</em><small>real-robot tasks done</small></span><span><em>${TWIN[g.key] || '—'}</em><small>digital-twin episodes, Settled</small></span></div></div>`;
     }).join('');
     const G = { look: 'var(--look)', move: 'var(--act)', grip: 'var(--act)', stop: 'var(--end)' };
     $('#cmpTabs').innerHTML = TS.map((x, i) => `<button role="tab" class="${i ? '' : 'on'}" data-k="${x.k}"><b>${esc(x.n)}</b><small>${x.D.runs.map(r => `<i class="${r.ok ? 'ok' : 'no'}" title="${esc(r.name)}">${r.ok ? '✓' : '✗'}</i>`).join('')}</small></button>`).join('');
@@ -750,7 +749,7 @@ document.getElementById('reflect') && fetch('data/reflect_stack.json').then(r =>
 /* ---------- side rail: sections + scroll spy ---------- */
 {
   const rail = $('#rail');
-  const SECS = [['real', 'Real robot'], ['thinkless', 'Thinks less'], ['cost', 'Cost'], ['how', 'Tools &amp; RUPO'], ['case', 'Self-correction'], ['results', 'Results'], ['ablation', 'Ablations'], ['cite', 'Cite']]
+  const SECS = [['real', 'Real robot'], ['thinkless', 'Thinks less'], ['cost', 'Cost'], ['how', 'Tools &amp; RUPO'], ['case', 'Self-correction'], ['results', 'Results'], ['ablation', 'Variants'], ['cite', 'Cite']]
     .filter(([id]) => document.getElementById(id));
   rail.insertAdjacentHTML('beforeend', SECS.map(([id, n], k) => `<a href="#${id}" data-id="${id}"><i>${String(k + 1).padStart(2, '0')}</i>${n}<span class="pg"></span></a>`).join(''));
   const links = [...rail.querySelectorAll('a')], ind = rail.querySelector('.ind');

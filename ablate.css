@@ -1,6 +1,6 @@
-/* what matters: switch matrix + bars */
+/* variants of the recipe: bars */
 .ab .ab-mx{display:grid;gap:2px;margin-top:8px}
-.ab-r{display:grid;grid-template-columns:minmax(150px,1.4fr) repeat(5,54px) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 64px;gap:10px;align-items:center;padding:9px 8px;border-radius:8px}
+.ab-r{display:grid;grid-template-columns:minmax(210px,1.1fr) minmax(0,1.4fr) minmax(0,1.4fr);gap:10px;align-items:center;padding:9px 8px;border-radius:8px}
 .ab-r:not(.ab-h):hover{background:var(--inner)}
 .ab-h{font:10.5px var(--mono);color:var(--faint);text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--rule);border-radius:0;align-items:end}
 .ab-h .ab-sw{white-space:normal;line-height:1.2;cursor:help}
@@ -24,16 +24,16 @@
 .ab-bar em{font-style:normal;color:#4d7a1c}
 .ab-num{font:12.5px var(--mono);color:var(--ink);text-align:right}
 .ab-h .ab-num{color:var(--faint)}
-.ab-finds{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ab-finds{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:1fr;gap:14px}
 .ab-finds li{padding:12px 14px;border-top:2px solid var(--ink);font:13.5px/1.45 var(--sans);color:var(--ink);background:var(--page)}
 .ab-finds li b{display:block;font:400 19px/1.2 var(--serif);margin-bottom:4px}
 @media(max-width:1100px){
-  .ab-r{grid-template-columns:minmax(120px,1.4fr) repeat(5,30px) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 52px;gap:6px}
+  .ab-r{grid-template-columns:minmax(120px,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:6px}
   .ab-h .ab-sw{writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;justify-self:center}
 }
 @media(max-width:900px){
   .ab-mx{overflow-x:auto}
-  .ab-r{min-width:760px}
+  .ab-r{min-width:0}
   .ab-finds{grid-template-columns:1fr}
 }
 .ab-key{display:flex;align-items:center;gap:6px;font:12px var(--mono);color:var(--muted)}
