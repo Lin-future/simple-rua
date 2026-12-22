@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use Simple-RUA, please cite it as below."
-title: "Simple-RUA: Efficiently Adapting Generalist Models for Robot-Use via RL"
+title: "Simple-RUA: How Little a Generalist Needs to Become a Robot-Use Agent"
 type: software
 license: Apache-2.0
 url: "https://lin-future.github.io/simple-rua/"

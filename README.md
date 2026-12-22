@@ -257,7 +257,7 @@ pip install torch safetensors orjson && OMP_NUM_THREADS=1 pytest -q tests/rl    
 
 ```bibtex
 @misc{li2026simplerua,
-  title  = {{Simple-RUA}: Efficiently Adapting Generalist Models for Robot-Use via {RL}},
+  title  = {{Simple-RUA}: How Little a Generalist Needs to Become a Robot-Use Agent},
   author = {Li, Yuhuai and Li, Mingxiao and Li, Haoyuan and Huang, Wei and Lin, Jiehong and Wei, Yuxi and Qi, Xiaojuan},
   year   = {2026},
   url    = {https://lin-future.github.io/simple-rua}
